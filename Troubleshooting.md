@@ -69,17 +69,19 @@
 
 ---
 
-### Session Shows "Corrupted" or "Execution Context Destroyed"
+### Session Shows "Failed" / "Corrupted" / "Execution Context Destroyed"
 
-**Cause**: Chrome/Puppeteer crash in OpenWA (browser session died).
+**Cause**: Chrome/Puppeteer crash in OpenWA (browser session died), or session got stuck.
 
-**Fix**:
-1. Delete the session profile directory on the server:
-   ```bash
-   rm -rf ~/OpenWA/data/sessions/<session-name>
-   ```
-2. Restart OpenWA: `pm2 restart openwa-gateway`
-3. Re-scan QR code from Frappe Desk
+**Fix (automatic)**:
+1. The form now shows **"Session Failed — Reconnect to Fix"** indicator
+2. Click **"Reconnect"** → confirms → the app automatically deletes the failed session and creates a fresh one
+3. Scan the new QR code
+
+**Fix (manual, if automatic doesn't work)**:
+1. Delete the session from OpenWA dashboard (`localhost:2785/sessions`)
+2. In Frappe, clear the **OpenWA Session ID** field and save
+3. Click **"Setup OpenWA"**
 
 ---
 
