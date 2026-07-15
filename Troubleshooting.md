@@ -83,6 +83,23 @@
 
 ---
 
+### "Session Deleted — Re-setup Required" After Deleting Session from OpenWA Dashboard
+
+**Cause**: You deleted the session from OpenWA's dashboard (`localhost:2785/sessions`), but the WhatsApp Account in Frappe still holds the old session UUID.
+
+**Fix**:
+1. The form now detects this automatically and shows a **"Setup OpenWA (New Session)"** button
+2. Click it — it clears the stale session ID and reloads the form
+3. Click **"Setup OpenWA"** to create and connect a new session
+
+If the button doesn't appear, you can manually clear the session ID:
+1. Open the WhatsApp Account in Frappe Desk
+2. Clear the **OpenWA Session ID** field
+3. Save
+4. Click **"Setup OpenWA"**
+
+---
+
 ### Duplicate Messages Being Sent
 
 **Cause**: Notification flow with dynamic header was sending both image and text as separate messages.
