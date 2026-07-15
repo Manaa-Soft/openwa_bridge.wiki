@@ -40,6 +40,7 @@ Async outbox queue, exponential backoff retry, circuit breaker, scheduler safety
 | Page | Description |
 |---|---|
 | [Installation](Installation) | Step-by-step setup guide for OpenWA + Frappe app |
+| [OpenWA Production Setup](OpenWA-Production-Setup) | Deploy OpenWA Gateway in production (Docker or Bare Metal) |
 | [Configuration](Configuration) | Account setup, webhook configuration, per-account settings |
 | [Architecture](Architecture) | System design, override mechanism, credential flow, key decisions |
 | [API Reference](API-Reference) | OpenWA REST endpoints, Frappe whitelisted methods, webhook events |

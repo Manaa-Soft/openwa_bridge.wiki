@@ -44,27 +44,44 @@ SSRF_ALLOWED_HOSTS=192.168.1.15,localhost
 rm ~/OpenWA/data/.env.generated
 ```
 
-### Start with PM2 (Production)
+### Start with systemd (Production)
 
-PM2 keeps OpenWA running across server reboots:
+systemd keeps OpenWA running across server reboots and auto-restarts on crash:
 
 ```bash
-# Install PM2 globally
-npm install -g pm2
+sudo tee /etc/systemd/system/openwa.service << 'EOF'
+[Unit]
+Description=OpenWA WhatsApp API
+After=network.target
 
-# Start OpenWA in production mode
-cd ~/OpenWA
-pm2 start dist/main.js --name "openwa-gateway"
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/home/Manaa-soft/OpenWA
+ExecStart=/usr/bin/node dist/main
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
 
-# Set up PM2 to auto-start on boot
-pm2 startup systemd
-# Copy and run the sudo command it prints
+[Install]
+WantedBy=multi-user.target
+EOF
 
-# Save the current process list
-pm2 save
+sudo systemctl daemon-reload
+sudo systemctl enable openwa
+sudo systemctl restart openwa
+sudo systemctl status openwa
 ```
 
-**Boot chain**: `[VM Boots] → [systemd launches PM2] → [PM2 launches OpenWA] → [sessions auto-start]`
+**Important**: If Puppeteer can't find Chrome, change `User=root` to your username:
+
+```bash
+sudo sed -i 's/User=root/User=Manaa-soft/' /etc/systemd/system/openwa.service
+sudo systemctl daemon-reload
+sudo systemctl restart openwa
+```
+
+**Boot chain**: `[VM Boots] → [systemd launches OpenWA] → [sessions auto-start]`
 
 ### Verify OpenWA is Running
 
