@@ -74,14 +74,15 @@
 **Cause**: Chrome/Puppeteer crash in OpenWA (browser session died), or session got stuck.
 
 **Fix (automatic)**:
-1. The form now shows **"Session Failed — Reconnect to Fix"** indicator
-2. Click **"Reconnect"** → confirms → the app automatically deletes the failed session and creates a fresh one
-3. Scan the new QR code
+1. The form shows **"Session Failed — Reconnect to Fix"** indicator
+2. Click **"Reconnect"** → confirms
+3. The app first tries **force-kill** (SIGKILLs the crashed Chrome process, keeps session data — no QR re-scan needed)
+4. If force-kill doesn't help, it **deletes and recreates** the session (QR re-scan required)
 
 **Fix (manual, if automatic doesn't work)**:
-1. Delete the session from OpenWA dashboard (`localhost:2785/sessions`)
-2. In Frappe, clear the **OpenWA Session ID** field and save
-3. Click **"Setup OpenWA"**
+1. In OpenWA dashboard (`localhost:2785/sessions`), click **"Kill Stuck"** on the session
+2. Then click **"Reconnect"** — this restarts the session with existing auth data
+3. If that fails too, click **"Delete"** in OpenWA, then clear the **OpenWA Session ID** in Frappe and click **"Setup OpenWA"**
 
 ---
 
