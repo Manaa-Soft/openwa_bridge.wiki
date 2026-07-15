@@ -355,8 +355,9 @@ These are called from the client JS on the WhatsApp Account form.
 |---|---|---|
 | `setup_openwa_session` | One-click setup: create session, start, fetch QR | `{ account_name }` |
 | `get_openwa_qr` | Fetch QR code for existing session | `{ account_name }` |
-| `get_openwa_session_status` | Get current session status | `{ account_name }` |
+| `get_openwa_session_status` | Get current session status (returns `not_found` if deleted from OpenWA) | `{ account_name }` |
 | `stop_openwa_session` | Disconnect the session | `{ account_name }` |
+| `reset_openwa_session` | Clear stale session ID so a new session can be created | `{ account_name }` |
 | `check_whatsapp_number` | Check if number is on WhatsApp | `{ account_name, number }` |
 | `block_contact` | Block a contact | `{ account_name, contact_id }` |
 | `unblock_contact` | Unblock a contact | `{ account_name, contact_id }` |

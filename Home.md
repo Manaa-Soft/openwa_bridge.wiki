@@ -31,7 +31,7 @@ Text, media downloads, locations, status tracking (sent/delivered/read), profile
 Jinja template rendering, OpenWA template sending, dynamic image headers (Print Format → PNG), send type control (Jinja/Template/auto-fallback), condition-based triggers
 
 ### Enterprise Reliability
-Async outbox queue, exponential backoff retry, circuit breaker, scheduler safety-net, HMAC-SHA256 verification, idempotent message handling, rate limiting, auto-sync webhook secret, credential encryption, SSRF protection, role-based access
+Async outbox queue, exponential backoff retry, circuit breaker, scheduler safety-net, HMAC-SHA256 verification, idempotent message handling, rate limiting, auto-sync webhook secret, credential encryption, SSRF protection, role-based access, stale session recovery
 
 ---
 

@@ -41,6 +41,9 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - **Uninstall cleanup** — `before_uninstall()` deletes OpenWA sessions and webhooks
 
 ### Fixed
+- **Stale session recovery** — when a session is deleted from OpenWA dashboard, the Frappe form now detects it (returns `not_found` status) and shows a "Setup OpenWA (New Session)" button instead of getting stuck
+- **`reset_openwa_session` method** — new whitelisted method to clear stale `openwa_session_id` + cache
+- **`get_openwa_session_status` distinguishes 404 from unreachable** — returns `not_found` when server is reachable but session is gone, `error` when server is down
 - **Duplicate message bug** — notification flow with dynamic header sent duplicate messages
 - **Broken test imports** — corrected import paths and frappe cache parameter names
 - **`RedisWrapper.set_value()` `only_set` unsupported** — changed to `get_value` + `set_value` pattern
