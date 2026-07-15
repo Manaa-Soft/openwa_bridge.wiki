@@ -69,6 +69,51 @@
 
 ---
 
+### Session Connects Then Disconnects After 1-2 Minutes
+
+**Symptoms**: Session connects successfully, shows "Connected" for a few minutes, then drops to "Failed" or "Disconnected".
+
+**Root cause**: OpenWA auto-downloads media from all incoming messages. When reconnecting after a brief disconnection, WhatsApp Web queues messages — the catch-up flood of media downloads overwhelms Chrome/Puppeteer and crashes the session.
+
+**Fix**:
+1. Disable media pre-download in OpenWA (our bridge handles media on-demand via webhooks):
+```bash
+# Edit OpenWA .env
+nano ~/OpenWA/.env
+
+# Add these lines:
+MEDIA_DOWNLOAD_ENABLED=false
+STORE_EPHEMERAL_MESSAGES=false
+
+# Delete the generated env that overrides your settings
+rm -f ~/OpenWA/data/.env.generated
+
+# Restart OpenWA
+pm2 restart openwa-gateway
+```
+
+2. Verify the Frappe scheduler is running (health check needs it):
+```bash
+bench --site your-site scheduler enable
+bench --site your-site doctor
+```
+
+3. Check server resources (Chrome needs ~300MB RAM per session):
+```bash
+free -h
+```
+
+4. Test internet connectivity to WhatsApp:
+```bash
+curl -I https://web.whatsapp.com --connect-timeout 5
+```
+
+**Recovery**: The health check (hourly) now automatically handles failed sessions:
+- Tries force-kill first (keeps auth, no QR re-scan needed)
+- If still failed, deletes and recreates the session (QR re-scan required)
+
+---
+
 ### Session Shows "Failed" / "Corrupted" / "Execution Context Destroyed"
 
 **Cause**: Chrome/Puppeteer crash in OpenWA (browser session died), or session got stuck.
