@@ -53,7 +53,6 @@ DOMAIN=localhost
 BASE_URL=http://your-server-ip:2785
 CORS_ORIGINS=*
 API_MASTER_KEY=your-strong-secret-key-here
-DATABASE_TYPE=sqlite
 ENGINE_TYPE=whatsapp-web.js
 AUTO_START_SESSIONS=false
 PUPPETEER_HEADLESS=true
@@ -62,14 +61,37 @@ PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--d
 
 ### Step 4: Build and Start
 
+**SQLite (simplest):**
+
 ```bash
-# Build the image and start
 docker compose up -d --build
 ```
 
-This starts:
+**PostgreSQL (production recommended):**
+
+First update `.env` with database settings:
+
+```env
+DATABASE_TYPE=postgres
+DATABASE_HOST=postgres
+DATABASE_PORT=5432
+DATABASE_NAME=openwa
+DATABASE_USERNAME=openwa
+DATABASE_PASSWORD=Change-Me-Strong-Password-123!
+DATABASE_SYNCHRONIZE=false
+```
+
+Then start with the `full` profile:
+
+```bash
+docker compose --profile full up -d --build
+```
+
+This spins up:
 - `openwa-api` (port 2785) — the main API + dashboard
+- `postgres` (internal, port 5432) — PostgreSQL database
 - `docker-proxy` — for container orchestration
+- Optionally Redis + MinIO with `full` profile
 
 ### Step 5: Verify It's Running
 
@@ -82,20 +104,6 @@ curl http://localhost:2785/api/health/ready
 ```
 
 Access dashboard at: `http://your-server-ip:2785`
-
-### Step 6 (Optional): Enable PostgreSQL & Redis
-
-For a more robust production setup:
-
-```bash
-# Set a strong DB password in .env first
-nano .env
-# DATABASE_PASSWORD=your-strong-db-password
-
-docker compose --profile full up -d
-```
-
-This adds PostgreSQL, Redis, and MinIO containers.
 
 ---
 
@@ -153,7 +161,7 @@ cp .env.example .env
 nano .env
 ```
 
-Set these in `.env`:
+**SQLite** — set these in `.env`:
 
 ```env
 NODE_ENV=production
@@ -166,6 +174,48 @@ DATABASE_TYPE=sqlite
 ENGINE_TYPE=whatsapp-web.js
 API_MASTER_KEY=your-strong-secret-key-here
 ```
+
+**PostgreSQL** — first install and configure PostgreSQL, then set `.env`:
+
+```bash
+# Install PostgreSQL
+sudo apt-get install -y postgresql
+
+# Start & enable
+sudo systemctl start postgresql
+sudo systemctl enable postgresql
+
+# Create user, database, and schema
+sudo -u postgres psql << 'SQL'
+CREATE USER openwa WITH PASSWORD 'Change-Me-Strong-Password-123!';
+CREATE DATABASE openwa OWNER openwa;
+CREATE SCHEMA IF NOT EXISTS openwa;
+GRANT ALL PRIVILEGES ON DATABASE openwa TO openwa;
+\q
+SQL
+```
+
+Then set `.env`:
+
+```env
+NODE_ENV=production
+PORT=2785
+PUPPETEER_HEADLESS=true
+PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--disable-gpu
+PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+SESSION_DATA_PATH=./data/sessions
+DATABASE_TYPE=postgres
+DATABASE_HOST=localhost
+DATABASE_PORT=5432
+DATABASE_NAME=openwa
+DATABASE_USERNAME=openwa
+DATABASE_PASSWORD=Change-Me-Strong-Password-123!
+DATABASE_SYNCHRONIZE=false
+ENGINE_TYPE=whatsapp-web.js
+API_MASTER_KEY=your-strong-secret-key-here
+```
+
+> **Important**: Replace `Change-Me-Strong-Password-123!` with a real strong password in all places (`.env` and the `CREATE USER` command).
 
 ### Step 4: Build & Run
 
@@ -280,10 +330,18 @@ PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--d
 # PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium  # uncomment if Chrome not found
 
 # =============================================================================
-# DATABASE
+# DATABASE (SQLite or PostgreSQL)
 # =============================================================================
 DATABASE_TYPE=sqlite
 DATABASE_SYNCHRONIZE=false
+# --- PostgreSQL (uncomment and set password) ---
+# DATABASE_TYPE=postgres
+# DATABASE_HOST=localhost          # use "postgres" for Docker Compose
+# DATABASE_PORT=5432
+# DATABASE_NAME=openwa
+# DATABASE_USERNAME=openwa
+# DATABASE_PASSWORD=Change-Me-Strong-Password-123!
+# DATABASE_SYNCHRONIZE=false
 
 # =============================================================================
 # SECURITY
