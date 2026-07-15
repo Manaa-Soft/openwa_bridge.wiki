@@ -1,0 +1,189 @@
+# Troubleshooting
+
+## Common Issues
+
+### "Password not found for WhatsApp Account X token"
+
+**Cause**: `frappe_whatsapp`'s wildcard doc_events hook fires `send_template_message()` on an OpenWA account where the `token` field is empty.
+
+**Fix**: Ensure `openwa_bridge` is installed and overrides are active. The override resolves the account before checking `_is_openwa_account()` and skips the Meta token read when the account is OpenWA.
+
+---
+
+### Messages Not Sending
+
+1. Verify OpenWA session is connected: check the OpenWA dashboard
+2. Confirm **OpenWA Enabled** is checked on the WhatsApp Account
+3. Check the Frappe error log for API response details
+4. Verify the API key matches between OpenWA and Frappe
+5. Check circuit breaker status — if tripped, wait for cooldown or reset
+
+---
+
+### Template Sending Fails with 400
+
+1. Check if the template exists in OpenWA — the bridge auto-recovers stale IDs, but verify the **OpenWA Template ID** field is populated
+2. Verify the **Fields** child table on the notification maps correctly to document field names
+3. Check the **OpenWA API Error** log entry for the full response body
+
+---
+
+### Dynamic Image Header Not Working
+
+1. Verify **PyMuPDF** is installed: `bench pip install PyMuPDF`
+2. Check that the **Print Format for Header** field is set on the template
+3. Verify the **Dynamic Image Header** checkbox is checked
+4. If you want letterhead: **Include Letter Head** must be on AND **Letter Head for Image** must be selected
+5. Look for "OpenWA: Dynamic header image failed" in error logs
+6. OpenWA's `send-image` endpoint requires `mimetype: "image/png"` in the payload
+7. Both **Template** and **Jinja** send types support dynamic image headers
+
+---
+
+### Setup Timeout / "Cannot Connect to OpenWA"
+
+1. Verify OpenWA is running: `curl http://localhost:2785/api/sessions`
+2. If OpenWA is down, restart it: `cd ~/OpenWA && pm2 restart openwa-gateway`
+3. The setup flow has increased timeouts (30s for API calls, 60s for session start)
+4. Check that `openwa_base_url` matches your OpenWA address
+
+---
+
+### Inbound Messages Not Received
+
+1. Test the HMAC signature: the `X-Openwa-Signature` header must match `sha256=<hex>`
+2. Check the webhook URL is accessible from OpenWA
+3. Verify `SSRF_ALLOWED_HOSTS` includes your Frappe server IP
+4. Review OpenWA webhook logs for delivery status
+5. Check that all 10 events are configured in the webhook
+
+---
+
+### Sessions Don't Reconnect After VM Restart
+
+1. Enable Frappe scheduler: `bench --site your-site scheduler enable`
+2. Verify scheduler is running: `bench --site your-site doctor`
+3. Check OpenWA is running: `curl http://localhost:2785/api/sessions`
+4. The pre-send check auto-restarts sessions on next message attempt
+5. If session shows "requires QR re-scan", open WhatsApp Account form and scan again
+
+---
+
+### Session Shows "Corrupted" or "Execution Context Destroyed"
+
+**Cause**: Chrome/Puppeteer crash in OpenWA (browser session died).
+
+**Fix**:
+1. Delete the session profile directory on the server:
+   ```bash
+   rm -rf ~/OpenWA/data/sessions/<session-name>
+   ```
+2. Restart OpenWA: `pm2 restart openwa-gateway`
+3. Re-scan QR code from Frappe Desk
+
+---
+
+### Duplicate Messages Being Sent
+
+**Cause**: Notification flow with dynamic header was sending both image and text as separate messages.
+
+**Fix**: This was a known bug that has been fixed. Update to the latest version.
+
+---
+
+### Template Translation Errors
+
+The app includes fallback logic — if `frappe.get_doc()` fails, it falls back to `frappe.db.get_value()`. Check the error log if templates aren't rendering correctly.
+
+---
+
+### Outbox Entries Stuck as "Pending"
+
+1. Check if the background worker is running: `bench --site your-site doctor`
+2. Check for circuit breaker trips in error logs
+3. Verify the scheduler is running for the safety-net sweep
+4. Check Redis connectivity (used for distributed locks)
+
+---
+
+### Rate Limit Exceeded Errors
+
+The inbound webhook has rate limiting (default 60 req/min per IP). If OpenWA is sending too many retries:
+
+1. Increase the rate limit in WhatsApp Account Settings
+2. Or check why OpenWA is retrying excessively (may indicate a processing issue)
+
+---
+
+### Template Sync Fails (409 Conflict)
+
+This means a template with the same name already exists in OpenWA. The bridge handles this automatically:
+- If the template ID is stale, it looks up by name and updates
+- If no match, it creates a fresh template
+
+If issues persist, try deleting the template from the OpenWA dashboard and re-saving in Frappe.
+
+---
+
+### @lid JID Format Not Handled
+
+The bridge supports `@lid` JID suffixes (WhatsApp LID format). If you see unknown sender IDs, check that `strip_jid_suffix()` in `utils.py` includes `@lid`.
+
+---
+
+## Server Environment
+
+| Item | Value |
+|---|---|
+| Server IP | 192.168.1.15 |
+| OpenWA API | http://localhost:2785 |
+| OpenWA Dashboard | http://localhost:2886 |
+| Frappe bench | ~/frappe-bench |
+| Site | your-site.local |
+
+---
+
+## Monitoring
+
+### Check Error Logs
+```
+Frappe Desk → Setup → Error Log
+Filter by: "OpenWA"
+```
+
+### Check OpenWA Logs
+```bash
+# PM2 logs
+pm2 logs openwa-gateway
+
+# Or check OpenWA dashboard at localhost:2886
+```
+
+### Test OpenWA API Directly
+```bash
+# Health check
+curl http://localhost:2785/api/sessions
+
+# Send test text
+curl -X POST http://localhost:2785/api/sessions/<sessionId>/messages/send-text \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: <api-key>" \
+  -d '{"chatId": "967777715787@c.us", "text": "Test from API"}'
+```
+
+### Check Scheduler
+```bash
+bench --site your-site doctor
+bench --site your-site scheduler status
+```
+
+---
+
+## OpenWA Key Behaviors
+
+1. **send-template is text-only**: It renders header+body+footer → joins with `\n\n` → sends as plain text via `sendText()`
+2. **Template vars are `Record<string, string>`**: Keys must match `{{key}}` in the template body
+3. **Template uniqueness**: Names are unique per session (not globally)
+4. **SSRF blocks private IPs**: Must set `SSRF_ALLOWED_HOSTS` in OpenWA's `.env`
+5. **Webhook signature header**: `X-Openwa-Signature` (lowercase 'wa')
+6. **HMAC format**: `sha256=<hex-digest>` of `HMAC-SHA256(secret, raw_body)`

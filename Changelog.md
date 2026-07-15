@@ -1,0 +1,84 @@
+# Changelog
+
+All notable changes to OpenWA Bridge are documented here.
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+
+---
+
+## [Unreleased] — feature/improvements branch
+
+### Added
+- **Contact management API** — `check_whatsapp_number`, `block_contact`, `unblock_contact`
+- **Typing indicators** — `send_typing_indicator` (typing/recording/paused states)
+- **Bulk messaging** — `send_bulk_openwa` via OpenWA `/messages/send-bulk`
+- **Message forwarding** — `forward_message` via OpenWA `/messages/forward`
+- **Message deletion** — `delete_message` with optional revoke (delete for everyone)
+- **Pairing code authentication** — `request_pairing_code` as alternative to QR scanning
+- **Sticker messages** — `send_sticker` (URL or base64) + `sticker` content type
+- **@mention support** — auto-extracts `@NNNN@c.us` JIDs from text messages
+- **Extended webhook events** — `message.sent`, `message.revoked`, `message.reaction`, `session.qr`, `session.authenticated`, `session.disconnected`
+- **Inbound Communication/Lead auto-creation** — creates Communication doc linked to Contact; auto-creates Lead+Contact for new numbers
+- **Outbox cleanup scheduler** — daily cleanup of old outbox entries
+- **Circuit breaker** — blocks sends after N consecutive failures per account
+- **Two-phase notification pattern** — sync outbox creation + async background send
+- **Inbound webhook hardening** — always HTTP 200, HMAC lenient/strict mode, idempotency, rate limiting
+- **Auto-sync webhook secret** — saving WhatsApp Account auto-syncs secret to OpenWA
+- **Session health check** — hourly/daily scheduler restarts disconnected sessions
+- **Pre-send session verification** — auto-restarts sessions before sending messages
+- **Dynamic image headers** — renders documents as PNG via Print Format + PyMuPDF
+- **SSRF validation** — URL validation warns on private/internal IPs
+- **Role-based access** — whitelisted methods check Frappe permissions
+- **Configurable per-account settings** — HMAC strict, API timeout, session start timeout, rate limit, circuit breaker, max outbox attempts
+- **WhatsApp Workspace** — shortcuts to all key DocTypes
+- **Comprehensive test suite** — 40+ unit and integration tests
+- **HTTP connection pooling** — module-level `requests.Session()` for all API calls
+- **Distributed lock** — Redis-based lock prevents duplicate outbox processing
+- **Replay webhooks API** — fetches messages from OpenWA and creates WhatsApp Message docs
+- **Outbox dashboard API** — system health, success rates, queue depth, circuit breaker status
+- **Architecture Decision Records** — 5 ADRs documenting key design decisions
+- **Uninstall cleanup** — `before_uninstall()` deletes OpenWA sessions and webhooks
+
+### Fixed
+- **Duplicate message bug** — notification flow with dynamic header sent duplicate messages
+- **Broken test imports** — corrected import paths and frappe cache parameter names
+- **`RedisWrapper.set_value()` `only_set` unsupported** — changed to `get_value` + `set_value` pattern
+- **UnboundLocalError in outbox processor** — `account` referenced before definition
+- **Template sent as raw Meta dict** — stored entire Meta payload instead of rendered text
+- **Dynamic header skipped template** — outbox returned early after image send
+- **Jinja sent as raw template** — set `template` on doc causing wrong send path
+- **`requests` not defined** — bare `requests.post()` calls missed during connection pooling migration
+- **Template vs text send guard** — changed from `if self.template` to `if self.use_template and self.template`
+- **Jinja send type bypassed OpenWA** — fell through to parent's Meta API
+- **Empty vars sent to OpenWA** — bulk messages with empty `template_variables` caused 500
+- **`get_account_setting` treats `0` as falsy** — changed to `val if val is not None`
+- **`time.sleep()` blocking workers** — reduced polling from 20s to 3s
+- **Outbox race condition** — added Redis-based distributed lock
+- **`frappe.db.commit()` anti-pattern** — removed explicit commit from inbound webhook
+- **"Password not found" error** — account resolution before `_is_openwa_account()` check
+- **`frappe.msgprint()` in background** — replaced with `frappe.logger().info()`
+- **N+1 queries in health check** — cached account loading
+- **Documentation inaccuracies** — FLOWS.md, ARCHITECTURE.md, DEPLOYMENT.md, CUSTOM_FIELDS.md corrected
+
+### Changed
+- **Settings moved to WhatsApp Account** — 7 settings moved from global to per-account
+- **WhatsApp Account custom fields** — expanded from 9 to 16 fields
+- **OpenWA Bridge Settings** — reduced from 10 to 3 fields (only global settings remain)
+- **All `requests.get/post` calls** — replaced with `_http_session` for connection pooling
+- **All `get_password("openwa_api_key")` calls** — replaced with `get_api_key()` helper
+- **All `_is_openwa_account()` definitions** — consolidated to single function in utils.py
+
+---
+
+## [0.1.0] — 2026-07-01
+
+### Added
+- Initial release
+- OpenWA integration via `override_doctype_class`
+- Outbound message routing (text, image, video, audio, document, location, contact, poll, reaction, reply, template)
+- Inbound message reception via webhook
+- Template sync to OpenWA
+- Notification system (Jinja, Template, Dynamic Image Header)
+- QR code setup flow
+- Auto-reconnect scheduled tasks
