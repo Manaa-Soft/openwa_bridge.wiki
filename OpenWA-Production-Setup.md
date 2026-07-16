@@ -35,7 +35,49 @@ Copy your project files to the server (via scp, SFTP, or git):
 scp -r "C:\Users\lenovo\Downloads\whatsapp MIT\OpenWA-main"/* user@your-server:/opt/openwa/
 ```
 
-### Step 3: Create .env File
+### Step 3: Install Redis (Required for Webhook Queues)
+
+OpenWA uses **BullMQ** (backed by Redis) for webhook delivery queuing. Without Redis, OpenWA falls back to direct HTTP delivery, which loses messages during reconnects and can't retry failed webhooks.
+
+**Option A: Redis via Docker Compose (simplest)**
+
+The `full` Docker Compose profile includes Redis. Just use it:
+
+```bash
+docker compose --profile full up -d --build
+```
+
+This starts Redis on port `6379` (internal, not exposed to host).
+
+**Option B: Redis on host machine (bare metal or separate)**
+
+```bash
+# Install Redis
+sudo apt-get install -y redis-server
+
+# Start & enable
+sudo systemctl start redis-server
+sudo systemctl enable redis-server
+
+# Verify it's running
+redis-cli ping
+# Should return: PONG
+
+# Set a password (required for production)
+sudo tee -a /etc/redis/redis.conf << 'EOF'
+requirepass your-redis-password-here
+maxmemory 256mb
+maxmemory-policy allkeys-lru
+EOF
+
+sudo systemctl restart redis-server
+
+# Test with password
+redis-cli -a your-redis-password-here ping
+# Should return: PONG
+```
+
+### Step 4: Create .env File
 
 ```bash
 cp .env.example .env
@@ -57,9 +99,16 @@ ENGINE_TYPE=whatsapp-web.js
 AUTO_START_SESSIONS=false
 PUPPETEER_HEADLESS=true
 PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--disable-gpu
+
+# Redis (required for webhook queues)
+REDIS_HOST=localhost          # use "redis" for Docker Compose
+REDIS_PORT=6379
+REDIS_PASSWORD=your-redis-password-here
 ```
 
-### Step 4: Build and Start
+> **Note**: If using Docker Compose with the `full` profile, set `REDIS_HOST=redis` (the container name) instead of `localhost`.
+
+### Step 5: Build and Start
 
 **SQLite (simplest):**
 
@@ -81,7 +130,7 @@ DATABASE_PASSWORD=Change-Me-Strong-Password-123!
 DATABASE_SYNCHRONIZE=false
 ```
 
-Then start with the `full` profile:
+Then start with the `full` profile (includes Redis):
 
 ```bash
 docker compose --profile full up -d --build
@@ -91,9 +140,10 @@ This spins up:
 - `openwa-api` (port 2785) — the main API + dashboard
 - `postgres` (internal, port 5432) — PostgreSQL database
 - `docker-proxy` — for container orchestration
-- Optionally Redis + MinIO with `full` profile
+- Redis (internal, port 6379) — webhook queue backend
+- Optionally MinIO with `full` profile
 
-### Step 5: Verify It's Running
+### Step 6: Verify It's Running
 
 ```bash
 # Check logs
@@ -101,6 +151,10 @@ docker compose logs -f openwa-api
 
 # Test health
 curl http://localhost:2785/api/health/ready
+
+# Verify Redis connection
+docker compose exec redis redis-cli ping   # Docker
+redis-cli ping                              # Bare metal
 ```
 
 Access dashboard at: `http://your-server-ip:2785`
@@ -148,7 +202,42 @@ sudo apt-get install -y \
     build-essential
 ```
 
-### Step 3: Setup App
+### Step 3: Install & Configure Redis
+
+OpenWA uses **BullMQ** (backed by Redis) for webhook delivery queuing. Without Redis, direct HTTP delivery loses messages during reconnects and can't retry failed webhooks.
+
+```bash
+# Install Redis
+sudo apt-get install -y redis-server
+
+# Start & enable on boot
+sudo systemctl start redis-server
+sudo systemctl enable redis-server
+
+# Verify it's running
+redis-cli ping
+# Should return: PONG
+```
+
+**Secure Redis** (required for production):
+
+```bash
+# Set a password and memory limit
+sudo tee -a /etc/redis/redis.conf << 'EOF'
+requirepass your-redis-password-here
+maxmemory 256mb
+maxmemory-policy allkeys-lru
+bind 127.0.0.1
+EOF
+
+sudo systemctl restart redis-server
+
+# Test with password
+redis-cli -a your-redis-password-here ping
+# Should return: PONG
+```
+
+### Step 4: Setup App
 
 ```bash
 cd /opt/openwa
@@ -173,6 +262,11 @@ SESSION_DATA_PATH=./data/sessions
 DATABASE_TYPE=sqlite
 ENGINE_TYPE=whatsapp-web.js
 API_MASTER_KEY=your-strong-secret-key-here
+
+# Redis (required for webhook queues)
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=your-redis-password-here
 ```
 
 **PostgreSQL** — first install and configure PostgreSQL, then set `.env`:
@@ -213,18 +307,23 @@ DATABASE_PASSWORD=Change-Me-Strong-Password-123!
 DATABASE_SYNCHRONIZE=false
 ENGINE_TYPE=whatsapp-web.js
 API_MASTER_KEY=your-strong-secret-key-here
+
+# Redis (required for webhook queues)
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=your-redis-password-here
 ```
 
-> **Important**: Replace `Change-Me-Strong-Password-123!` with a real strong password in all places (`.env` and the `CREATE USER` command).
+> **Important**: Replace `Change-Me-Strong-Password-123!` with a real strong password in all places (`.env` and the `CREATE USER` command). Also set a real Redis password.
 
-### Step 4: Build & Run
+### Step 5: Build & Run
 
 ```bash
 # Build everything (API + dashboard)
 npm run prod
 ```
 
-### Step 5: Run as a Service (systemd)
+### Step 6: Run as a Service (systemd)
 
 ```bash
 sudo tee /etc/systemd/system/openwa.service << 'EOF'
@@ -264,7 +363,7 @@ sudo sed -i 's/User=root/User=your-username/' /etc/systemd/system/openwa.service
 # Add to .env: PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 ```
 
-### Step 6: Setup Nginx Reverse Proxy (for Domain/HTTPS)
+### Step 7: Setup Nginx Reverse Proxy (for Domain/HTTPS)
 
 ```bash
 sudo apt-get install -y nginx certbot python3-certbot-nginx
@@ -356,6 +455,17 @@ WEBHOOK_MAX_RETRIES=3
 SSRF_ALLOWED_HOSTS=localhost,192.168.1.15
 
 # =============================================================================
+# REDIS (required for BullMQ webhook queues)
+# =============================================================================
+REDIS_HOST=localhost            # use "redis" for Docker Compose
+REDIS_PORT=6379
+REDIS_PASSWORD=your-redis-password-here
+# REDIS_USERNAME=               # uncomment if using ACL auth
+# REDIS_CONNECT_TIMEOUT_MS=5000
+# WEBHOOK_WORKER_CONCURRENCY=10  # parallel webhook deliveries
+# INGRESS_WORKER_CONCURRENCY=10  # parallel inbound event processing
+
+# =============================================================================
 # MEDIA (disable to prevent memory floods on reconnect)
 # =============================================================================
 MEDIA_DOWNLOAD_ENABLED=false
@@ -408,3 +518,42 @@ SSRF_ALLOWED_HOSTS=localhost,192.168.1.15
 sudo lsof -i :2785
 # Kill it or change PORT in .env
 ```
+
+### Redis Connection Refused
+
+OpenWA logs show `Redis connection error` or webhooks fall back to direct delivery.
+
+```bash
+# Check if Redis is running
+redis-cli ping
+# If no response:
+sudo systemctl status redis-server
+
+# Check Redis config
+redis-cli CONFIG GET requirepass
+# Should show your password
+
+# Check if port is listening
+ss -tlnp | grep 6379
+```
+
+**Common fixes:**
+1. Redis not installed: `sudo apt-get install -y redis-server`
+2. Redis not started: `sudo systemctl start redis-server`
+3. Wrong password in `.env` — must match `/etc/redis/redis.conf`
+4. Using Docker but `REDIS_HOST=localhost` — change to `REDIS_HOST=redis`
+5. Redis bound to wrong interface — check `bind` in `redis.conf`
+
+**Docker Compose check:**
+```bash
+docker compose exec redis redis-cli -a your-password ping
+```
+
+### Webhooks Delayed or Lost Without Redis
+
+If you skipped Redis setup, OpenWA falls back to direct HTTP delivery. This means:
+- No retry on failure (webhooks are fire-and-forget)
+- Messages lost during reconnect cycles
+- No parallel delivery (one slow receiver blocks all others)
+
+**Fix**: Install Redis and set the `REDIS_*` env vars in `.env`, then restart OpenWA.
