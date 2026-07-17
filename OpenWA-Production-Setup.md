@@ -339,6 +339,7 @@ ExecStart=/usr/bin/node dist/main
 Restart=always
 RestartSec=5
 Environment=NODE_ENV=production
+Environment=PUPPETEER_ARGS="--no-sandbox --disable-setuid-sandbox --disable-dev-shm-usage"
 
 [Install]
 WantedBy=multi-user.target
@@ -352,6 +353,8 @@ sudo systemctl start openwa
 sudo systemctl status openwa
 journalctl -u openwa -f
 ```
+
+> **Critical**: The `PUPPETEER_ARGS` line is **required**. Without it, Chrome's security sandbox is blocked by systemd and the WhatsApp engine silently freezes until OpenWA times out with `"Engine initialization timed out"`. See [Engine Initialization Timed Out](#engine-initialization-timed-out) below.
 
 **If Puppeteer can't find Chrome**, change `User=root` to your username or set `PUPPETEER_EXECUTABLE_PATH`:
 
@@ -499,6 +502,35 @@ Puppeteer looks for Chrome in the **running user's** cache directory:
 1. Change systemd `User=root` to `User=your-username`
 2. Set `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium` in `.env`
 3. Install Chrome for root: `sudo npx puppeteer browsers install chrome`
+
+### Engine Initialization Timed Out
+
+Logs show `"Engine initialization timed out for session <name>"` — Chrome launched but froze in the background.
+
+**Root cause**: systemd blocks Chrome's security sandbox by default. Without the right flags, Chrome silently hangs until OpenWA gives up.
+
+**Fix**: Add `PUPPETEER_ARGS` to your systemd service file:
+
+```ini
+[Service]
+...
+Environment=PUPPETEER_ARGS="--no-sandbox --disable-setuid-sandbox --disable-dev-shm-usage"
+```
+
+Then restart:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart openwa
+journalctl -u openwa -f
+```
+
+**Why these flags are needed:**
+- `--no-sandbox` — Chrome's sandbox requires kernel capabilities (namespaces, seccomp) that systemd restricts. Without it, Chrome freezes silently.
+- `--disable-setuid-sandbox` — Backup sandbox mechanism that also fails under systemd's user service model.
+- `--disable-dev-shm-usage` — Chrome uses `/dev/shm` for shared memory. Systemd services often get a tiny or restricted `/dev/shm`, causing crashes when rendering pages (like dynamic header images).
+
+> These flags are standard for **any** headless Chromium in a background service, Docker container, or CI pipeline.
 
 ### Session Disconnects After 1-2 Minutes
 
