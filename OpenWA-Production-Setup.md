@@ -556,22 +556,60 @@ OpenWA uses Redis for BullMQ webhook queues. If both share the same Redis instan
    ```bash
    sudo tee /etc/systemd/system/redis-openwa.service << 'EOF'
    [Unit]
-   Description=Redis Instance for OpenWA
+   Description=Advanced key-value store
    After=network.target
+   Documentation=http://redis.io/documentation, man:redis-server(1)
 
    [Service]
    Type=notify
-   User=redis
-   Group=redis
-   ExecStart=/usr/bin/redis-server /etc/openwa/redis-openwa.conf
-   ExecStop=/usr/bin/redis-cli -p 6385 shutdown
+   ExecStart=/usr/bin/redis-server /etc/redis/redis-openwa.conf --supervised systemd --daemonize no
+   PIDFile=/run/redis/redis-server.pid
    TimeoutStopSec=0
    Restart=always
-   RestartSec=3
+   User=redis
+   Group=redis
+   RuntimeDirectory=redis
+   RuntimeDirectoryMode=2755
+
+   UMask=007
+   PrivateTmp=true
    LimitNOFILE=65535
+   PrivateDevices=true
+   ProtectHome=true
+   ProtectSystem=strict
+   ReadWritePaths=-/var/lib/redis
+   ReadWritePaths=-/var/log/redis
+   ReadWritePaths=-/var/run/redis
+
+   CapabilityBoundingSet=
+   LockPersonality=true
+   MemoryDenyWriteExecute=true
+   NoNewPrivileges=true
+   PrivateUsers=true
+   ProtectClock=true
+   ProtectControlGroups=true
+   ProtectHostname=true
+   ProtectKernelLogs=true
+   ProtectKernelModules=true
+   ProtectKernelTunables=true
+   ProtectProc=invisible
+   RemoveIPC=true
+   RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+   RestrictNamespaces=true
+   RestrictRealtime=true
+   RestrictSUIDSGID=true
+   SystemCallArchitectures=native
+   SystemCallFilter=@system-service
+   SystemCallFilter=~ @privileged @resources
+
+   ReadWriteDirectories=-/etc/redis
+
+   NoExecPaths=/
+   ExecPaths=/usr/bin/redis-server /usr/lib /lib
 
    [Install]
    WantedBy=multi-user.target
+   Alias=redis-openwa.service
    EOF
    ```
 
