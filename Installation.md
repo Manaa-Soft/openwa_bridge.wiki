@@ -35,7 +35,9 @@ Create or edit `~/OpenWA/.env`:
 ```bash
 AUTO_START_SESSIONS=true
 PORT=2785
-SSRF_ALLOWED_HOSTS=192.168.1.15,localhost
+SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
+CORS_ORIGINS=http://192.168.1.15
+CSP_UPGRADE_INSECURE_REQUESTS=false
 ```
 
 > **Important**: If `~/OpenWA/data/.env.generated` exists, delete it — it overrides your `.env` settings.

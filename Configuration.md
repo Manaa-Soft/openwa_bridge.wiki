@@ -118,11 +118,27 @@ You can also configure credentials in `site_config.json`:
 
 ## SSRF Configuration
 
-If OpenWA and Frappe are on the same server, allow the Frappe IP in OpenWA's `.env`:
+OpenWA blocks webhook delivery to private/internal addresses by default (SSRF protection). When OpenWA and Frappe are on the same server, you must whitelist the Frappe site so webhooks can be delivered.
+
+**Recommended (secure)** — keep global protection ON, whitelist your Frappe site and IP:
 
 ```bash
-# In OpenWA's .env file (typically OpenWA/data/.env.generated)
-SSRF_ALLOWED_HOSTS=192.168.1.15,localhost
+# In ~/OpenWA/.env
+SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
+```
+
+> **Why include the site name?** OpenWA resolves webhook target hosts. When Frappe's webhook URL uses a site name like `manaa-soft` or `erp.manaasoft.com`, that hostname must appear in the allow list — otherwise OpenWA treats it as an internal host and blocks delivery.
+
+**Alternative (closed networks only)** — disable protection entirely:
+
+```bash
+WEBHOOK_SSRF_PROTECT=false
+```
+
+After updating `.env`, restart:
+
+```bash
+sudo systemctl restart openwa
 ```
 
 ---

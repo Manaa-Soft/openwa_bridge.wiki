@@ -119,6 +119,22 @@ REDIS_PASSWORD=your-redis-password-here
 REDIS_CONNECT_TIMEOUT_MS=5000
 QUEUE_ENABLED=true            # enable BullMQ webhook/ingress queues
 # CACHE_ENABLED=true          # optional — Redis-backed caching (pure optimization)
+
+# =============================================================================
+# WEBHOOK (SSRF — allow Frappe to reach OpenWA)
+# =============================================================================
+WEBHOOK_TIMEOUT=10000
+WEBHOOK_MAX_RETRIES=3
+WEBHOOK_RETRY_DELAY=5000
+
+# Keep global SSRF protection ON; whitelist your Frappe site name + IP:
+SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
+
+# =============================================================================
+# MEDIA (disable to prevent memory floods on reconnect)
+# =============================================================================
+MEDIA_DOWNLOAD_ENABLED=false
+STORE_EPHEMERAL_MESSAGES=false
 ```
 
 > **Note**: If using Docker Compose with the `full` profile, set `REDIS_HOST=redis` (the container name) instead of `localhost`. `REDIS_ENABLED=true` is the master switch — without it, queue and cache are disabled regardless of other settings.
@@ -290,6 +306,12 @@ REDIS_PORT=6385               # use 6379 if OpenWA is alone; 6385 if shared with
 REDIS_PASSWORD=your-redis-password-here
 REDIS_CONNECT_TIMEOUT_MS=5000
 QUEUE_ENABLED=true            # enable BullMQ webhook/ingress queues
+
+# Webhook SSRF — whitelist your Frappe site name + IP
+WEBHOOK_TIMEOUT=10000
+WEBHOOK_MAX_RETRIES=3
+WEBHOOK_RETRY_DELAY=5000
+SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
 ```
 
 **PostgreSQL** — first install and configure PostgreSQL, then set `.env`:
@@ -338,6 +360,12 @@ REDIS_PORT=6385               # use 6379 if OpenWA is alone; 6385 if shared with
 REDIS_PASSWORD=your-redis-password-here
 REDIS_CONNECT_TIMEOUT_MS=5000
 QUEUE_ENABLED=true            # enable BullMQ webhook/ingress queues
+
+# Webhook SSRF — whitelist your Frappe site name + IP
+WEBHOOK_TIMEOUT=10000
+WEBHOOK_MAX_RETRIES=3
+WEBHOOK_RETRY_DELAY=5000
+SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
 ```
 
 > **Important**: Replace `Change-Me-Strong-Password-123!` with a real strong password in all places (`.env` and the `CREATE USER` command). Also set a real Redis password.
@@ -477,11 +505,14 @@ DATABASE_SYNCHRONIZE=false
 API_MASTER_KEY=your-strong-secret-key-here
 
 # =============================================================================
-# WEBHOOK
+# WEBHOOK (SSRF — allow Frappe to reach OpenWA)
 # =============================================================================
 WEBHOOK_TIMEOUT=10000
 WEBHOOK_MAX_RETRIES=3
-SSRF_ALLOWED_HOSTS=localhost,192.168.1.15
+WEBHOOK_RETRY_DELAY=5000
+
+# Keep global SSRF protection ON; whitelist your Frappe site name + IP:
+SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
 
 # =============================================================================
 # REDIS (required for BullMQ webhook queues and caching)
@@ -727,9 +758,19 @@ Set `MEDIA_DOWNLOAD_ENABLED=false` in `.env` — prevents media flood crashes on
 
 ### OpenWA Not Reachable from Frappe
 
-Add your Frappe server IP to `SSRF_ALLOWED_HOSTS` in OpenWA's `.env`:
+Add your Frappe site name and server IP to `SSRF_ALLOWED_HOSTS` in OpenWA's `.env`:
+
+```bash
+# In ~/OpenWA/.env
+SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
 ```
-SSRF_ALLOWED_HOSTS=localhost,192.168.1.15
+
+> **Why include the site name?** OpenWA resolves webhook target hosts. When Frappe's webhook URL uses a site name like `manaa-soft` or `erp.manaasoft.com`, that hostname must be in the allow list — otherwise it's blocked as an internal address.
+
+Restart after changing:
+
+```bash
+sudo systemctl restart openwa
 ```
 
 ### Port Already in Use
