@@ -110,13 +110,18 @@ AUTO_START_SESSIONS=false
 PUPPETEER_HEADLESS=true
 PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--disable-gpu
 
-# Redis (required for webhook queues)
+# Redis (required for webhook queues and caching)
+REDIS_ENABLED=true            # master switch — must be true for queue/cache
+REDIS_BUILTIN=false           # true = OpenWA auto-provisions Redis container
 REDIS_HOST=localhost          # use "redis" for Docker Compose
 REDIS_PORT=6385               # use 6379 if OpenWA is alone; 6385 if shared with ERPNext
 REDIS_PASSWORD=your-redis-password-here
+REDIS_CONNECT_TIMEOUT_MS=5000
+QUEUE_ENABLED=true            # enable BullMQ webhook/ingress queues
+# CACHE_ENABLED=true          # optional — Redis-backed caching (pure optimization)
 ```
 
-> **Note**: If using Docker Compose with the `full` profile, set `REDIS_HOST=redis` (the container name) instead of `localhost`.
+> **Note**: If using Docker Compose with the `full` profile, set `REDIS_HOST=redis` (the container name) instead of `localhost`. `REDIS_ENABLED=true` is the master switch — without it, queue and cache are disabled regardless of other settings.
 
 ### Step 5: Build and Start
 
@@ -278,10 +283,13 @@ DATABASE_TYPE=sqlite
 ENGINE_TYPE=whatsapp-web.js
 API_MASTER_KEY=your-strong-secret-key-here
 
-# Redis (required for webhook queues)
+# Redis (required for webhook queues and caching)
+REDIS_ENABLED=true            # master switch — must be true for queue/cache
 REDIS_HOST=localhost
 REDIS_PORT=6385               # use 6379 if OpenWA is alone; 6385 if shared with ERPNext
 REDIS_PASSWORD=your-redis-password-here
+REDIS_CONNECT_TIMEOUT_MS=5000
+QUEUE_ENABLED=true            # enable BullMQ webhook/ingress queues
 ```
 
 **PostgreSQL** — first install and configure PostgreSQL, then set `.env`:
@@ -323,10 +331,13 @@ DATABASE_SYNCHRONIZE=false
 ENGINE_TYPE=whatsapp-web.js
 API_MASTER_KEY=your-strong-secret-key-here
 
-# Redis (required for webhook queues)
+# Redis (required for webhook queues and caching)
+REDIS_ENABLED=true            # master switch — must be true for queue/cache
 REDIS_HOST=localhost
 REDIS_PORT=6385               # use 6379 if OpenWA is alone; 6385 if shared with ERPNext
 REDIS_PASSWORD=your-redis-password-here
+REDIS_CONNECT_TIMEOUT_MS=5000
+QUEUE_ENABLED=true            # enable BullMQ webhook/ingress queues
 ```
 
 > **Important**: Replace `Change-Me-Strong-Password-123!` with a real strong password in all places (`.env` and the `CREATE USER` command). Also set a real Redis password.
@@ -473,13 +484,18 @@ WEBHOOK_MAX_RETRIES=3
 SSRF_ALLOWED_HOSTS=localhost,192.168.1.15
 
 # =============================================================================
-# REDIS (required for BullMQ webhook queues)
+# REDIS (required for BullMQ webhook queues and caching)
 # =============================================================================
+REDIS_ENABLED=true              # master switch — must be true for queue/cache
+# REDIS_BUILTIN=false           # true = OpenWA auto-provisions Redis container
 REDIS_HOST=localhost            # use "redis" for Docker Compose
 REDIS_PORT=6385                 # use 6379 if OpenWA is alone; 6385 if shared with ERPNext
 REDIS_PASSWORD=your-redis-password-here
 # REDIS_USERNAME=               # uncomment if using ACL auth
-# REDIS_CONNECT_TIMEOUT_MS=5000
+REDIS_CONNECT_TIMEOUT_MS=5000
+QUEUE_ENABLED=true              # enable BullMQ webhook/ingress queues
+# CACHE_ENABLED=true            # optional — Redis-backed caching (pure optimization)
+# REDIS_CACHE_DB=1              # Redis DB for cache (separate from queue on DB 0)
 # WEBHOOK_WORKER_CONCURRENCY=10  # parallel webhook deliveries
 # INGRESS_WORKER_CONCURRENCY=10  # parallel inbound event processing
 
@@ -538,17 +554,20 @@ OpenWA uses Redis for BullMQ webhook queues. If both share the same Redis instan
 
 2. **Create dedicated OpenWA Redis config**:
    ```bash
-   sudo mkdir -p /etc/openwa
-   sudo tee /etc/openwa/redis-openwa.conf << 'EOF'
+   sudo mkdir -p /etc/redis
+   sudo tee /etc/redis/redis-openwa.conf << 'EOF'
    port 6385
    bind 127.0.0.1
-   daemonize yes
-   pidfile /var/run/redis/redis-openwa.pid
+   daemonize no
+   supervised systemd
+   pidfile /run/redis/redis-openwa.pid
    logfile /var/log/redis/redis-openwa.log
    dir /var/lib/redis
    requirepass your-openwa-redis-password
    maxmemory 256mb
    maxmemory-policy allkeys-lru
+   appendonly yes
+   appendfsync everysec
    EOF
    ```
 
