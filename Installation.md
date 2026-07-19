@@ -35,7 +35,7 @@ Create or edit `~/OpenWA/.env`:
 ```bash
 AUTO_START_SESSIONS=true
 PORT=2785
-SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1
+SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1,minio
 CORS_ORIGINS=http://192.168.1.15
 CSP_UPGRADE_INSECURE_REQUESTS=false
 ```
