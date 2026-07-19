@@ -53,7 +53,7 @@
 
 1. Test the HMAC signature: the `X-Openwa-Signature` header must match `sha256=<hex>`
 2. Check the webhook URL is accessible from OpenWA
-3. Verify `SSRF_ALLOWED_HOSTS` includes your Frappe server IP
+3. Verify `SSRF_ALLOWED_HOSTS` includes your Frappe site name, server IP, and MinIO (e.g., `SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1,minio`)
 4. Review OpenWA webhook logs for delivery status
 5. Check that all 10 events are configured in the webhook
 
@@ -249,6 +249,6 @@ bench --site your-site scheduler status
 1. **send-template is text-only**: It renders header+body+footer → joins with `\n\n` → sends as plain text via `sendText()`
 2. **Template vars are `Record<string, string>`**: Keys must match `{{key}}` in the template body
 3. **Template uniqueness**: Names are unique per session (not globally)
-4. **SSRF blocks private IPs**: Must set `SSRF_ALLOWED_HOSTS` in OpenWA's `.env`
+4. **SSRF blocks private IPs**: Must set `SSRF_ALLOWED_HOSTS` in OpenWA's `.env` — include your Frappe site name, server IP, and MinIO (e.g., `SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1,minio`)
 5. **Webhook signature header**: `X-Openwa-Signature` (lowercase 'wa')
 6. **HMAC format**: `sha256=<hex-digest>` of `HMAC-SHA256(secret, raw_body)`
