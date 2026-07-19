@@ -1,6 +1,6 @@
 # OpenWA Bridge Wiki
 
-**Seamlessly bridge [frappe_whatsapp](https://github.com/Shridar2101/frappe_whatsapp) with [OpenWA](https://github.com/Open-WA/) for self-hosted WhatsApp messaging.**
+**Seamlessly bridge [frappe_whatsapp](https://github.com/Shridar2101/frappe_whatsapp) with [OpenWA](https://github.com/rmyndharis/OpenWA) for self-hosted WhatsApp messaging.**
 
 OpenWA Bridge connects the frappe_whatsapp module with the OpenWA WhatsApp Web API Gateway, allowing your Frappe/ERPNext instance to send and receive WhatsApp messages through your own WhatsApp Web session — no Meta Business verification, no per-message fees.
 
