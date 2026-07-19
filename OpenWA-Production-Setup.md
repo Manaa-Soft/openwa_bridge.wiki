@@ -128,7 +128,7 @@ WEBHOOK_MAX_RETRIES=3
 WEBHOOK_RETRY_DELAY=5000
 
 # Keep global SSRF protection ON; whitelist your Frappe site name + IP:
-SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
+SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1
 
 # =============================================================================
 # MEDIA (disable to prevent memory floods on reconnect)
@@ -311,7 +311,7 @@ QUEUE_ENABLED=true            # enable BullMQ webhook/ingress queues
 WEBHOOK_TIMEOUT=10000
 WEBHOOK_MAX_RETRIES=3
 WEBHOOK_RETRY_DELAY=5000
-SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
+SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1
 ```
 
 **PostgreSQL** — first install and configure PostgreSQL, then set `.env`:
@@ -365,7 +365,7 @@ QUEUE_ENABLED=true            # enable BullMQ webhook/ingress queues
 WEBHOOK_TIMEOUT=10000
 WEBHOOK_MAX_RETRIES=3
 WEBHOOK_RETRY_DELAY=5000
-SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
+SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1
 ```
 
 > **Important**: Replace `Change-Me-Strong-Password-123!` with a real strong password in all places (`.env` and the `CREATE USER` command). Also set a real Redis password.
@@ -512,7 +512,7 @@ WEBHOOK_MAX_RETRIES=3
 WEBHOOK_RETRY_DELAY=5000
 
 # Keep global SSRF protection ON; whitelist your Frappe site name + IP:
-SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
+SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1
 
 # =============================================================================
 # REDIS (required for BullMQ webhook queues and caching)
@@ -762,10 +762,10 @@ Add your Frappe site name and server IP to `SSRF_ALLOWED_HOSTS` in OpenWA's `.en
 
 ```bash
 # In ~/OpenWA/.env
-SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
+SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1
 ```
 
-> **Why include the site name?** OpenWA resolves webhook target hosts. When Frappe's webhook URL uses a site name like `manaa-soft` or `erp.manaasoft.com`, that hostname must be in the allow list — otherwise it's blocked as an internal address.
+> **Why include the site name?** OpenWA resolves webhook target hosts. When Frappe's webhook URL uses a site name (e.g., `your-site-name` or `erp.example.com`), that hostname must be in the allow list — otherwise it's blocked as an internal address.
 
 Restart after changing:
 

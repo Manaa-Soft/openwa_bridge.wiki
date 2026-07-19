@@ -124,10 +124,10 @@ OpenWA blocks webhook delivery to private/internal addresses by default (SSRF pr
 
 ```bash
 # In ~/OpenWA/.env
-SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
+SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1
 ```
 
-> **Why include the site name?** OpenWA resolves webhook target hosts. When Frappe's webhook URL uses a site name like `manaa-soft` or `erp.manaasoft.com`, that hostname must appear in the allow list — otherwise OpenWA treats it as an internal host and blocks delivery.
+> **Why include the site name?** OpenWA resolves webhook target hosts. When Frappe's webhook URL uses a site name (e.g., `your-site-name` or `erp.example.com`), that hostname must appear in the allow list — otherwise OpenWA treats it as an internal host and blocks delivery.
 
 **Alternative (closed networks only)** — disable protection entirely:
 

@@ -391,5 +391,5 @@ These are called from the client JS on the WhatsApp Account form.
 OpenWA blocks requests to private IPs by default. Fix in OpenWA's `.env`:
 
 ```bash
-SSRF_ALLOWED_HOSTS=manaa-soft,192.168.1.15,localhost,127.0.0.1
+SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1
 ```
