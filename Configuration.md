@@ -125,6 +125,9 @@ OpenWA blocks webhook delivery to private/internal addresses by default (SSRF pr
 ```bash
 # In ~/OpenWA/.env
 SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1,minio
+# your-site-name = your Frappe/ERPNext site name (e.g., my-site)
+# your-server-ip = the IP used to connect from VM to host (e.g., 192.168.1.15)
+# minio = MinIO service hostname (if used for file storage)
 ```
 
 > **Why include the site name?** OpenWA resolves webhook target hosts. When Frappe's webhook URL uses a site name (e.g., `your-site-name` or `erp.example.com`), that hostname must appear in the allow list — otherwise OpenWA treats it as an internal host and blocks delivery. If you use MinIO for file storage, include `minio` as well.

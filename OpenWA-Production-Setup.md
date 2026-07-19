@@ -129,6 +129,9 @@ WEBHOOK_RETRY_DELAY=5000
 
 # Keep global SSRF protection ON; whitelist your Frappe site name + IP:
 SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1,minio
+# your-site-name = your Frappe/ERPNext site name (e.g., my-site)
+# your-server-ip = the IP used to connect from VM to host (e.g., 192.168.1.15)
+# minio = MinIO service hostname (if used for file storage)
 
 # =============================================================================
 # MEDIA (disable to prevent memory floods on reconnect)
@@ -513,6 +516,9 @@ WEBHOOK_RETRY_DELAY=5000
 
 # Keep global SSRF protection ON; whitelist your Frappe site name + IP:
 SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1,minio
+# your-site-name = your Frappe/ERPNext site name (e.g., my-site)
+# your-server-ip = the IP used to connect from VM to host (e.g., 192.168.1.15)
+# minio = MinIO service hostname (if used for file storage)
 
 # =============================================================================
 # REDIS (required for BullMQ webhook queues and caching)

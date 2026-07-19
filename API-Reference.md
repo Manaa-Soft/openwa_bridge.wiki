@@ -392,4 +392,7 @@ OpenWA blocks requests to private IPs by default. Fix in OpenWA's `.env`:
 
 ```bash
 SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1,minio
+# your-site-name = your Frappe/ERPNext site name (e.g., my-site)
+# your-server-ip = the IP used to connect from VM to host (e.g., 192.168.1.15)
+# minio = MinIO service hostname (if used for file storage)
 ```
