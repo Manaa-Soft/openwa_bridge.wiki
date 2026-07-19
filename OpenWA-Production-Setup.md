@@ -557,16 +557,23 @@ OpenWA uses Redis for BullMQ webhook queues. If both share the same Redis instan
    sudo mkdir -p /etc/redis
    sudo tee /etc/redis/redis-openwa.conf << 'EOF'
    # Configuration for OpenWA BullMQ
-   include /etc/redis/redis.conf
    port 6385
+   bind 127.0.0.1
+   daemonize no
+   supervised systemd
    pidfile /run/redis/redis-server-openwa.pid
    logfile /var/log/redis/redis-server-openwa.log
+   dir /var/lib/redis
    dbfilename dump-openwa.rdb
 
-   # Isolation security and sizing
+   # Authentication and sizing
    requirepass your-openwa-redis-password
    maxmemory 256mb
    maxmemory-policy allkeys-lru
+
+   # Persistence
+   appendonly yes
+   appendfsync everysec
    EOF
    ```
 
