@@ -39,6 +39,9 @@ scp -r "C:\Users\lenovo\Downloads\whatsapp MIT\OpenWA-main"/* user@your-server:/
 
 OpenWA uses **BullMQ** (backed by Redis) for webhook delivery queuing. Without Redis, OpenWA falls back to direct HTTP delivery, which loses messages during reconnects and can't retry failed webhooks.
 
+> **⚠️ Critical: ERPNext Shared Server?**
+> If ERPNext is on the **same server**, you **MUST NOT** modify `/etc/redis/redis.conf` — it will break ERPNext's background jobs. See [Redis Isolation for ERPNext](#redis-isolation-for-erpnext-shared-server) below.
+
 **Option A: Redis via Docker Compose (simplest)**
 
 The `full` Docker Compose profile includes Redis. Just use it:
@@ -62,12 +65,19 @@ sudo systemctl enable redis-server
 # Verify it's running
 redis-cli ping
 # Should return: PONG
+```
 
-# Set a password (required for production)
+**Secure Redis** (required for production):
+
+> **⚠️ ERPNext Shared Server?** Skip this step and follow [Redis Isolation for ERPNext](#redis-isolation-for-erpnext-shared-server) instead.
+
+```bash
+# Set a password and memory limit
 sudo tee -a /etc/redis/redis.conf << 'EOF'
 requirepass your-redis-password-here
 maxmemory 256mb
 maxmemory-policy allkeys-lru
+bind 127.0.0.1
 EOF
 
 sudo systemctl restart redis-server
@@ -102,7 +112,7 @@ PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--d
 
 # Redis (required for webhook queues)
 REDIS_HOST=localhost          # use "redis" for Docker Compose
-REDIS_PORT=6379
+REDIS_PORT=6385               # use 6379 if OpenWA is alone; 6385 if shared with ERPNext
 REDIS_PASSWORD=your-redis-password-here
 ```
 
@@ -206,6 +216,9 @@ sudo apt-get install -y \
 
 OpenWA uses **BullMQ** (backed by Redis) for webhook delivery queuing. Without Redis, direct HTTP delivery loses messages during reconnects and can't retry failed webhooks.
 
+> **⚠️ Critical: ERPNext Shared Server?**
+> If ERPNext is on the **same server**, you **MUST NOT** modify `/etc/redis/redis.conf` — it will break ERPNext's background jobs. See [Redis Isolation for ERPNext](#redis-isolation-for-erpnext-shared-server) below.
+
 ```bash
 # Install Redis
 sudo apt-get install -y redis-server
@@ -220,6 +233,8 @@ redis-cli ping
 ```
 
 **Secure Redis** (required for production):
+
+> **⚠️ ERPNext Shared Server?** Skip this step and follow [Redis Isolation for ERPNext](#redis-isolation-for-erpnext-shared-server) instead.
 
 ```bash
 # Set a password and memory limit
@@ -265,7 +280,7 @@ API_MASTER_KEY=your-strong-secret-key-here
 
 # Redis (required for webhook queues)
 REDIS_HOST=localhost
-REDIS_PORT=6379
+REDIS_PORT=6385               # use 6379 if OpenWA is alone; 6385 if shared with ERPNext
 REDIS_PASSWORD=your-redis-password-here
 ```
 
@@ -310,7 +325,7 @@ API_MASTER_KEY=your-strong-secret-key-here
 
 # Redis (required for webhook queues)
 REDIS_HOST=localhost
-REDIS_PORT=6379
+REDIS_PORT=6385               # use 6379 if OpenWA is alone; 6385 if shared with ERPNext
 REDIS_PASSWORD=your-redis-password-here
 ```
 
@@ -461,7 +476,7 @@ SSRF_ALLOWED_HOSTS=localhost,192.168.1.15
 # REDIS (required for BullMQ webhook queues)
 # =============================================================================
 REDIS_HOST=localhost            # use "redis" for Docker Compose
-REDIS_PORT=6379
+REDIS_PORT=6385                 # use 6379 if OpenWA is alone; 6385 if shared with ERPNext
 REDIS_PASSWORD=your-redis-password-here
 # REDIS_USERNAME=               # uncomment if using ACL auth
 # REDIS_CONNECT_TIMEOUT_MS=5000
@@ -487,6 +502,117 @@ STORE_EPHEMERAL_MESSAGES=false
 | Access | `http://server:2785` | `http://server:2785` |
 | Service | `restart: unless-stopped` | systemd unit |
 | TLS | Add nginx/caddy reverse proxy | nginx + certbot |
+
+---
+
+## Redis Isolation for ERPNext Shared Server
+
+> **⚠️ When to apply:** ERPNext and OpenWA on the **same** server (e.g., single VPS with Frappe Bench + OpenWA). If they're on separate servers, you can safely use the standard Redis setup.
+
+ERPNext's Frappe framework requires Redis for:
+- **Queues**: 3 separate Redis instances for background job processing (`redis_queue`)
+- **Cache**: Session cache, page cache, DocType cache (`redis_cache`)
+- **Realtime**: WebSocket connections for live updates (`redis_socketio`)
+
+OpenWA uses Redis for BullMQ webhook queues. If both share the same Redis instance **or** if you modify the global `/etc/redis/redis.conf`, you risk:
+- Breaking ERPNext's background jobs (enqueuing, retries, scheduling)
+- ERPNext losing session/cache data
+- WebSocket connections dropping
+
+### ERPNext Redis Port Allocation
+
+| Instance | Port | Purpose |
+|----------|------|---------|
+| Default | `6379` | ERPNext queues (`redis_queue`) |
+| Cache | `6380` | ERPNext cache (`redis_cache`) |
+| Socketio | `6381` | ERPNext WebSocket (`redis_socketio`) |
+| **OpenWA** | **`6385`** | OpenWA BullMQ webhook queues |
+
+### Setup for Shared Servers
+
+1. **Find OpenWA's Redis password** (you set this during ERPNext setup):
+   ```bash
+   grep -r "redis_queue" /opt/frappe-bench/sites/*/site_config.json
+   # Look for "redis_queue": "redis://:your-password@localhost:6379"
+   ```
+
+2. **Create dedicated OpenWA Redis config**:
+   ```bash
+   sudo mkdir -p /etc/openwa
+   sudo tee /etc/openwa/redis-openwa.conf << 'EOF'
+   port 6385
+   bind 127.0.0.1
+   daemonize yes
+   pidfile /var/run/redis/redis-openwa.pid
+   logfile /var/log/redis/redis-openwa.log
+   dir /var/lib/redis
+   requirepass your-openwa-redis-password
+   maxmemory 256mb
+   maxmemory-policy allkeys-lru
+   EOF
+   ```
+
+3. **Create systemd service**:
+   ```bash
+   sudo tee /etc/systemd/system/redis-openwa.service << 'EOF'
+   [Unit]
+   Description=Redis Instance for OpenWA
+   After=network.target
+
+   [Service]
+   Type=notify
+   User=redis
+   Group=redis
+   ExecStart=/usr/bin/redis-server /etc/openwa/redis-openwa.conf
+   ExecStop=/usr/bin/redis-cli -p 6385 shutdown
+   TimeoutStopSec=0
+   Restart=always
+   RestartSec=3
+   LimitNOFILE=65535
+
+   [Install]
+   WantedBy=multi-user.target
+   EOF
+   ```
+
+4. **Start OpenWA's Redis**:
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable redis-openwa
+   sudo systemctl start redis-openwa
+
+   # Verify it's running
+   redis-cli -p 6385 -a your-openwa-redis-password ping
+   # Should return: PONG
+   ```
+
+5. **Configure OpenWA's `.env`**:
+   ```env
+   REDIS_HOST=localhost
+   REDIS_PORT=6385
+   REDIS_PASSWORD=your-openwa-redis-password
+   ```
+
+### Verification
+
+```bash
+# OpenWA's Redis (port 6385)
+redis-cli -p 6385 -a your-openwa-redis-password ping
+# Should return: PONG
+
+# ERPNext's Redis (port 6379) - should NOT be affected
+redis-cli -p 6379 -a your-erpnext-redis-password ping
+# Should return: PONG
+
+# Verify ERPNext queues still work
+cd /opt/frappe-bench && bench doctor
+```
+
+### ⚠️ What NOT to Do
+
+- **DO NOT** add `requirepass` to `/etc/redis/redis.conf` — this breaks all ERPNext instances using that Redis
+- **DO NOT** set `maxmemory-policy allkeys-lru` globally — this can evict ERPNext's cached data
+- **DO NOT** change ports 6379, 6380, or 6381 — these are used by ERPNext
 
 ---
 
@@ -589,3 +715,58 @@ If you skipped Redis setup, OpenWA falls back to direct HTTP delivery. This mean
 - No parallel delivery (one slow receiver blocks all others)
 
 **Fix**: Install Redis and set the `REDIS_*` env vars in `.env`, then restart OpenWA.
+
+### ERPNext Background Jobs Broken After Redis Config
+
+If ERPNext's background jobs stop working after setting up OpenWA Redis:
+
+**Symptoms**:
+- `bench doctor` shows queue issues
+- Email alerts stop sending
+- Scheduled reports fail
+- DocType changes don't propagate
+
+**Root Cause**: You modified `/etc/redis/redis.conf` (added `requirepass` or changed settings) which affects ALL Redis instances on that port.
+
+**Fix**:
+
+1. **Check if ERPNext Redis is affected**:
+   ```bash
+   # Test ERPNext's Redis (usually port 6379)
+   redis-cli -p 6379 ping
+   # If it asks for password or fails, it's broken
+   ```
+
+2. **Restore ERPNext's Redis config**:
+   ```bash
+   # Backup current config
+   sudo cp /etc/redis/redis.conf /etc/redis/redis.conf.bak
+
+   # Restore original (without requirepass)
+   sudo sed -i '/^requirepass/d' /etc/redis/redis.conf
+   sudo sed -i '/^maxmemory/d' /etc/redis/redis.conf
+   sudo sed -i '/^maxmemory-policy/d' /etc/redis/redis.conf
+
+   sudo systemctl restart redis-server
+   ```
+
+3. **Verify ERPNext works**:
+   ```bash
+   cd /opt/frappe-bench && bench doctor
+   ```
+
+4. **Move OpenWA to isolated Redis** (if not done already):
+   Follow [Setup for Shared Servers](#setup-for-shared-servers) above to create a dedicated Redis instance for OpenWA on port `6385`.
+
+### OpenWA Shows "Redis connection error" But Webhooks Still Work
+
+OpenWA falls back to direct HTTP delivery when Redis is unavailable. This is a warning, not an error. Webhooks will work but:
+- No retry on failure (fire-and-forget)
+- Messages lost during reconnect cycles
+- No parallel delivery
+
+**Fix**: Ensure OpenWA's Redis is running:
+```bash
+sudo systemctl status redis-openwa
+redis-cli -p 6385 -a your-openwa-redis-password ping
+```
