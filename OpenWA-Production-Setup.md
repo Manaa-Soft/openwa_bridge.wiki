@@ -138,9 +138,18 @@ SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1,minio
 # =============================================================================
 MEDIA_DOWNLOAD_ENABLED=false
 STORE_EPHEMERAL_MESSAGES=false
+
+# Set to false if accessing dashboard over plain HTTP (no SSL/Nginx proxy)
+CSP_UPGRADE_INSECURE_REQUESTS=false
 ```
 
 > **Note**: If using Docker Compose with the `full` profile, set `REDIS_HOST=redis` (the container name) instead of `localhost`. `REDIS_ENABLED=true` is the master switch — without it, queue and cache are disabled regardless of other settings.
+
+> **Note**: If you access the dashboard over plain HTTP (e.g., `http://SERVER_IP:2785`) without an SSL certificate or Nginx reverse proxy, browsers will block dashboard scripts due to Content Security Policy (CSP) settings — resulting in a blank white page. To fix this, add `CSP_UPGRADE_INSECURE_REQUESTS=false` to your `.env` and restart OpenWA:
+> ```bash
+> echo 'CSP_UPGRADE_INSECURE_REQUESTS=false' >> ~/OpenWA/.env
+> sudo systemctl restart openwa
+> ```
 
 ### Step 5: Build and Start
 
@@ -369,6 +378,12 @@ WEBHOOK_TIMEOUT=10000
 WEBHOOK_MAX_RETRIES=3
 WEBHOOK_RETRY_DELAY=5000
 SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1,minio
+# your-site-name = your Frappe/ERPNext site name (e.g., my-site)
+# your-server-ip = the IP used to connect from VM to host (e.g., 192.168.1.15)
+# minio = MinIO service hostname (if used for file storage)
+
+# Set to false if accessing dashboard over plain HTTP (no SSL/Nginx proxy)
+CSP_UPGRADE_INSECURE_REQUESTS=false
 ```
 
 > **Important**: Replace `Change-Me-Strong-Password-123!` with a real strong password in all places (`.env` and the `CREATE USER` command). Also set a real Redis password.
@@ -541,6 +556,10 @@ QUEUE_ENABLED=true              # enable BullMQ webhook/ingress queues
 # =============================================================================
 MEDIA_DOWNLOAD_ENABLED=false
 STORE_EPHEMERAL_MESSAGES=false
+
+# Set to false if accessing dashboard over plain HTTP (no SSL/Nginx proxy)
+# Without this, browsers block dashboard scripts causing a blank white page
+CSP_UPGRADE_INSECURE_REQUESTS=false
 ```
 
 ---
