@@ -98,7 +98,19 @@ Key values to set:
 
 ```env
 NODE_ENV=production
+# Port the app binds to when run directly (bare metal / npm run start:prod).
+# In bundled Docker Compose the container always listens on 2785;
+# the API_PORT below is only the HOST-published port.
 PORT=2785
+
+# Host network interface for bare-metal / systemd. 0.0.0.0 binds to all
+# network interfaces, allowing external browser access without relying on
+# VS Code SSH port forwarding tunnels. Without this, Node.js defaults to
+# 127.0.0.1 — only accessible from inside the server.
+HOST=0.0.0.0
+
+# Docker Compose only: host-side port mapped to the container's 2785
+# (no effect on bare-metal run).
 API_PORT=2785
 LOG_LEVEL=info
 DOMAIN=localhost
@@ -303,6 +315,7 @@ nano .env
 ```env
 NODE_ENV=production
 PORT=2785
+HOST=0.0.0.0                              # bind to all interfaces (required for external browser access)
 PUPPETEER_HEADLESS=true
 PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--disable-gpu
 PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
@@ -351,6 +364,7 @@ Then set `.env`:
 ```env
 NODE_ENV=production
 PORT=2785
+HOST=0.0.0.0                              # bind to all interfaces (required for external browser access)
 PUPPETEER_HEADLESS=true
 PUPPETEER_ARGS=--no-sandbox,--disable-setuid-sandbox,--disable-dev-shm-usage,--disable-gpu
 PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
@@ -487,7 +501,19 @@ Copy this as your starting point:
 # CORE
 # =============================================================================
 NODE_ENV=production
+# Port the app binds to when run directly (bare metal / npm run start:prod).
+# In bundled Docker Compose the container always listens on 2785;
+# the API_PORT below is only the HOST-published port.
 PORT=2785
+
+# Host network interface for bare-metal / systemd. 0.0.0.0 binds to all
+# network interfaces, allowing external browser access without relying on
+# VS Code SSH port forwarding tunnels. Without this, Node.js defaults to
+# 127.0.0.1 — only accessible from inside the server.
+HOST=0.0.0.0
+
+# Docker Compose only: host-side port mapped to the container's 2785
+# (no effect on bare-metal run).
 API_PORT=2785
 LOG_LEVEL=info
 DOMAIN=localhost
@@ -797,6 +823,21 @@ Restart after changing:
 ```bash
 sudo systemctl restart openwa
 ```
+
+### Dashboard Unreachable from Browser (ERR_CONNECTION_REFUSED)
+
+Browser shows `ERR_CONNECTION_REFUSED` when accessing `http://SERVER_IP:2785`, but it works from inside the server.
+
+**Root cause**: Without `HOST=0.0.0.0` in `.env`, Node.js defaults to binding to `127.0.0.1` — only accessible from inside the server. If you were using VS Code with Remote SSH, VS Code automatically created an SSH port tunnel that forwarded `127.0.0.1:2785` to your local browser. Closing VS Code collapsed that tunnel.
+
+**Fix**: Add `HOST=0.0.0.0` to your `.env` and restart:
+
+```bash
+echo 'HOST=0.0.0.0' >> ~/OpenWA/.env
+sudo systemctl restart openwa
+```
+
+> **Why VS Code masked this**: VS Code's Remote SSH extension silently forwards ports. When you open a browser from VS Code, it tunnels `127.0.0.1:2785` from the server to your local machine. The moment you close VS Code, that tunnel collapses and direct browser access fails.
 
 ### Port Already in Use
 
