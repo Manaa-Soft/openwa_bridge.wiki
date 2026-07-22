@@ -10,6 +10,23 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased] — feature/improvements branch
 
 ### Added
+- **Message editing** — `edit_message` API + `edit` content_type for outbound message edits
+- **Status/Stories posting** — `post_status_text`, `post_status_image`, `post_status_video`, `get_statuses` for WhatsApp status updates
+- **Call handling** — `reject_call` API + `call.received` webhook event logging
+- **Chat management** — `mark_chat_read`, `mark_chat_unread`, `get_chat_history` APIs
+- **Full-text search** — `search_messages` API for searching across all sessions
+- **Group management** — `list_groups`, `create_group`, `add_group_participants`, `remove_group_participants`, `promote_group_admins`, `demote_group_admins`, `set_group_name`, `leave_group` APIs
+- **Label management** — `list_labels`, `add_label_to_chat`, `remove_label_from_chat` for WhatsApp Business labels
+- **Batch messaging with progress** — `send_bulk_with_progress` async batch API with progress tracking
+- **Profile management** — `set_profile_name`, `set_profile_status`, `set_profile_picture` APIs
+- **Session stats** — `get_session_stats` for aggregate session statistics
+- **Channels/Newsletters** — `list_channels`, `get_channel_messages` for WhatsApp Channels
+- **Typing indicators in send flow** — auto-send typing indicator before each message (non-blocking)
+- **`message.edited` webhook handler** — updates WhatsApp Message body when sent message is edited
+- **`session.reconnect_loop` webhook handler** — alerts when session is stuck in reconnect loop
+- **`group.join`/`group.leave` webhook handlers** — logs group membership changes
+- **`group.update` webhook handler** — logs group metadata changes
+- **`call.received` webhook handler** — logs incoming call events
 - **Contact management API** — `check_whatsapp_number`, `block_contact`, `unblock_contact`
 - **Typing indicators** — `send_typing_indicator` (typing/recording/paused states)
 - **Bulk messaging** — `send_bulk_openwa` via OpenWA `/messages/send-bulk`
@@ -18,7 +35,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - **Pairing code authentication** — `request_pairing_code` as alternative to QR scanning
 - **Sticker messages** — `send_sticker` (URL or base64) + `sticker` content type
 - **@mention support** — auto-extracts `@NNNN@c.us` JIDs from text messages
-- **Extended webhook events** — `message.sent`, `message.revoked`, `message.reaction`, `session.qr`, `session.authenticated`, `session.disconnected`
+- **Extended webhook events** — `message.sent`, `message.revoked`, `message.reaction`, `message.edited`, `session.qr`, `session.authenticated`, `session.disconnected`, `session.reconnect_loop`, `group.join`, `group.leave`, `group.update`, `call.received`
 - **Inbound Communication/Lead auto-creation** — creates Communication doc linked to Contact; auto-creates Lead+Contact for new numbers
 - **Outbox cleanup scheduler** — daily cleanup of old outbox entries
 - **Circuit breaker** — blocks sends after N consecutive failures per account

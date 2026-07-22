@@ -22,16 +22,37 @@ OpenWA Bridge connects the frappe_whatsapp module with the OpenWA WhatsApp Web A
 ## Features at a Glance
 
 ### Outbound Messages
-Text, images, videos, audio, documents, stickers, locations, contacts, polls, reactions, replies, templates, bulk messaging, message forwarding, message deletion, @mentions, typing indicators
+Text, images, videos, audio, documents, stickers, locations, contacts, polls, reactions, replies, templates, bulk messaging, message forwarding, message deletion, message editing, @mentions, typing indicators
+
+### Status/Stories
+Post text, image, and video status updates. List visible statuses. Delete your own statuses.
 
 ### Inbound Messages
-Text, media downloads, locations, status tracking (sent/delivered/read), profile auto-creation, group message support, @lid JID handling, reaction logging
+Text, media downloads, locations, status tracking (sent/delivered/read), profile auto-creation, group message support, @lid JID handling, reaction logging, edited message handling, call event logging
+
+### Groups
+List groups, create groups, add/remove participants, promote/demote admins, set group name, leave group. Webhook events: `group.join`, `group.leave`, `group.update`
+
+### Labels (Business)
+List WhatsApp Business labels, add/remove labels from chats
+
+### Call Handling
+Reject incoming WhatsApp calls. Webhook events: `call.received`
+
+### Chat Management
+Mark chat read/unread, get live chat history, full-text message search
+
+### Profile Management
+Set display name, about text, profile picture
+
+### Channels
+List WhatsApp Channels, fetch channel messages
 
 ### Notification System
 Jinja template rendering, OpenWA template sending, dynamic image headers (Print Format → PNG), send type control (Jinja/Template/auto-fallback), condition-based triggers
 
 ### Enterprise Reliability
-Async outbox queue, exponential backoff retry, circuit breaker, scheduler safety-net, HMAC-SHA256 verification, idempotent message handling, rate limiting, auto-sync webhook secret, credential encryption, SSRF protection, role-based access, stale session recovery
+Async outbox queue, exponential backoff retry (100 attempts), circuit breaker, scheduler safety-net, HMAC-SHA256 verification, idempotent message handling, rate limiting, auto-sync webhook secret, credential encryption, SSRF protection, role-based access, stale session recovery, pre-send session verification
 
 ---
 

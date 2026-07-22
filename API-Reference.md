@@ -189,6 +189,18 @@ Delete a message. Add `?revoke=true` to delete for everyone (revoke).
 DELETE /api/sessions/:sessionId/messages/true_967777715787@c.us_3EB0...?revoke=true
 ```
 
+#### POST /messages/edit
+
+Edit a sent message's text body.
+
+```json
+{
+  "chatId": "967777715787@c.us",
+  "messageId": "true_967777715787@c.us_3EB0...",
+  "body": "Updated message text"
+}
+```
+
 ---
 
 ### Chat Management
@@ -205,6 +217,213 @@ Send a typing indicator to a chat.
 ```
 
 **States**: `typing`, `recording`, `paused`
+
+#### POST /chats/:chatId/read
+
+Mark a chat as read/seen.
+
+```
+POST /api/sessions/:sessionId/chats/967777715787@c.us/read
+```
+
+#### POST /chats/:chatId/unread
+
+Mark a chat as unread.
+
+```
+POST /api/sessions/:sessionId/chats/967777715787@c.us/unread
+```
+
+#### GET /chats/:chatId/history
+
+Get live chat history from the WhatsApp client.
+
+```
+GET /api/sessions/:sessionId/chats/967777715787@c.us/history?limit=50
+```
+
+---
+
+### Status/Stories
+
+#### POST /status/send-text
+
+Post a text status/story.
+
+```json
+{
+  "text": "Hello World!",
+  "backgroundColor": "#FF5722",
+  "font": "serif"
+}
+```
+
+#### POST /status/send-image
+
+Post an image status/story.
+
+```json
+{
+  "image": { "url": "https://example.com/image.jpg" },
+  "caption": "Check this out!"
+}
+```
+
+#### POST /status/send-video
+
+Post a video status/story.
+
+```json
+{
+  "video": { "url": "https://example.com/video.mp4" },
+  "caption": "New video!"
+}
+```
+
+#### GET /status
+
+List all visible status/story updates.
+
+#### DELETE /status/:statusId
+
+Delete your own status update.
+
+---
+
+### Groups
+
+#### GET /groups
+
+List all groups the session belongs to.
+
+#### POST /groups
+
+Create a new WhatsApp group.
+
+```json
+{
+  "name": "My Group",
+  "participants": ["967777715787@c.us", "967777711111@c.us"]
+}
+```
+
+#### POST /groups/:groupId/participants/add
+
+Add participants to a group.
+
+```json
+{
+  "participants": ["967777715787@c.us"]
+}
+```
+
+#### POST /groups/:groupId/participants/remove
+
+Remove participants from a group.
+
+#### POST /groups/:groupId/participants/promote
+
+Promote participants to group admin.
+
+#### POST /groups/:groupId/participants/demote
+
+Demote group admins to regular participants.
+
+#### PUT /groups/:groupId/subject
+
+Set/update group name.
+
+```json
+{
+  "subject": "New Group Name"
+}
+```
+
+#### POST /groups/:groupId/leave
+
+Leave a group.
+
+---
+
+### Labels (WhatsApp Business)
+
+#### GET /labels
+
+List all WhatsApp Business labels.
+
+#### POST /labels/:labelId/chats/:chatId
+
+Add a label to a chat.
+
+#### DELETE /labels/:labelId/chats/:chatId
+
+Remove a label from a chat.
+
+---
+
+### Calls
+
+#### POST /calls/:callId/reject
+
+Reject an incoming call.
+
+---
+
+### Search
+
+#### GET /search
+
+Full-text message search across sessions.
+
+```
+GET /api/search?q=hello&limit=50
+```
+
+---
+
+### Profile
+
+#### PUT /profile/name
+
+Set display name.
+
+```json
+{
+  "name": "My Business Name"
+}
+```
+
+#### PUT /profile/status
+
+Set about text.
+
+```json
+{
+  "status": "Available on WhatsApp"
+}
+```
+
+#### PUT /profile/picture
+
+Set profile picture.
+
+```json
+{
+  "url": "https://example.com/photo.jpg"
+}
+```
+
+---
+
+### Channels/Newsletters
+
+#### GET /channels
+
+List WhatsApp Channels the session is subscribed to.
+
+#### GET /channels/:channelId/messages
+
+Get messages from a WhatsApp Channel.
 
 ---
 
@@ -302,11 +521,17 @@ OpenWA uses this regex for variable substitution:
 | `message.ack` | Delivery/read receipt | `_handle_status_update()` — updates message status |
 | `message.failed` | Send failure | `_handle_status_update()` — marks message as Failed |
 | `message.revoked` | Message deleted by sender | `_handle_message_revoked()` — marks message as Revoked |
+| `message.edited` | Sent message edited | `_handle_message_edited()` — updates WhatsApp Message body |
 | `message.reaction` | Reaction to a message | `_handle_message_reaction()` — logs reaction |
 | `session.status` | Session status changed | `_handle_session_status()` — updates account Active/Inactive |
 | `session.qr` | QR code generated (needs scan) | `_handle_session_qr()` — sets account Inactive |
 | `session.authenticated` | Session authenticated successfully | `_handle_session_authenticated()` — sets account Active |
 | `session.disconnected` | Session disconnected | `_handle_session_status()` — sets account Inactive |
+| `session.reconnect_loop` | Session stuck in reconnect loop | `_handle_session_reconnect_loop()` — logs error alert |
+| `group.join` | Participant joined group | `_handle_group_membership()` — logs event |
+| `group.leave` | Participant left group | `_handle_group_membership()` — logs event |
+| `group.update` | Group metadata changed | `_handle_group_update()` — logs changes |
+| `call.received` | Incoming call ringing | `_handle_call_received()` — logs call event |
 
 ### Webhook Payload Structure
 
@@ -367,6 +592,34 @@ These are called from the client JS on the WhatsApp Account form.
 | `delete_message` | Delete or revoke a message | `{ account_name, message_id, revoke? }` |
 | `request_pairing_code` | Get 8-char pairing code | `{ account_name, phone_number }` |
 | `send_sticker` | Send sticker by URL or base64 | `{ account_name, chat_id, url?, base64? }` |
+| `edit_message` | Edit a sent message's text | `{ account_name, chat_id, message_id, body }` |
+| `post_status_text` | Post text status/story | `{ account_name, text, background_color?, font? }` |
+| `post_status_image` | Post image status/story | `{ account_name, url?, base64?, caption? }` |
+| `post_status_video` | Post video status/story | `{ account_name, url?, base64?, caption? }` |
+| `get_statuses` | List visible status updates | `{ account_name }` |
+| `reject_call` | Reject incoming WhatsApp call | `{ account_name, call_id }` |
+| `mark_chat_read` | Mark chat as read | `{ account_name, chat_id }` |
+| `mark_chat_unread` | Mark chat as unread | `{ account_name, chat_id }` |
+| `get_chat_history` | Get live chat history from WhatsApp | `{ account_name, chat_id, limit? }` |
+| `search_messages` | Full-text search across sessions | `{ account_name, query, limit? }` |
+| `list_groups` | List all groups | `{ account_name }` |
+| `create_group` | Create a new WhatsApp group | `{ account_name, name, participants }` |
+| `add_group_participants` | Add participants to group | `{ account_name, group_id, participants }` |
+| `remove_group_participants` | Remove participants from group | `{ account_name, group_id, participants }` |
+| `promote_group_admins` | Promote to group admin | `{ account_name, group_id, participants }` |
+| `demote_group_admins` | Demote group admin | `{ account_name, group_id, participants }` |
+| `set_group_name` | Set group name | `{ account_name, group_id, name }` |
+| `leave_group` | Leave a group | `{ account_name, group_id }` |
+| `list_labels` | List WhatsApp Business labels | `{ account_name }` |
+| `add_label_to_chat` | Add label to chat | `{ account_name, label_id, chat_id }` |
+| `remove_label_from_chat` | Remove label from chat | `{ account_name, label_id, chat_id }` |
+| `send_bulk_with_progress` | Async batch with progress tracking | `{ account_name, contacts, message }` |
+| `set_profile_name` | Set WhatsApp display name | `{ account_name, name }` |
+| `set_profile_status` | Set WhatsApp about text | `{ account_name, status }` |
+| `set_profile_picture` | Set profile picture | `{ account_name, url?, base64? }` |
+| `get_session_stats` | Get aggregate session statistics | `{ account_name }` |
+| `list_channels` | List WhatsApp Channels | `{ account_name }` |
+| `get_channel_messages` | Get channel messages | `{ account_name, channel_id, limit? }` |
 
 ### Internal Methods (Not Whitelisted)
 
