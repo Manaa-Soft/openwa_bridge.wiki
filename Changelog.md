@@ -10,6 +10,16 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased] — feature/improvements branch
 
 ### Added
+- **`status.received` webhook** — logs when a contact posts a status/story (NEW in OpenWA 0.10.9)
+- **Contact statuses API** — `get_contact_statuses` to get statuses from a specific contact
+- **Status media streaming** — `get_status_media` to stream stored status image/video
+- **Channel subscribe/unsubscribe** — `subscribe_channel` (via invite code) and `unsubscribe_channel` APIs
+- **Channel details** — `GET /channels/:channelId` endpoint documented
+- **Message reactions** — `get_message_reactions` API to retrieve reactions for a message
+- **Batch cancel** — `cancel_batch` API to stop a running bulk batch
+- **Global stats** — `get_overview_stats` and `get_message_stats` (admin-only) for aggregate statistics
+- **`kind` field** — inbound messages now carry `kind` discriminator (`individual`, `group`, `channel`, `status`, `broadcast`)
+- **Typing indicator documentation** — noted OpenWA's built-in `SIMULATE_TYPING` redundancy with bridge indicator
 - **Message editing** — `edit_message` API + `edit` content_type for outbound message edits
 - **Status/Stories posting** — `post_status_text`, `post_status_image`, `post_status_video`, `get_statuses` for WhatsApp status updates
 - **Call handling** — `reject_call` API + `call.received` webhook event logging

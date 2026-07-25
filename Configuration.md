@@ -107,6 +107,26 @@ Go to **WhatsApp > OpenWA Bridge Settings** for system-wide configuration:
 
 ---
 
+## OpenWA Environment Variables (New in v0.10.9+)
+
+These are OpenWA-side environment variables that affect the bridge:
+
+| Variable | Default | Description |
+|---|---|---|
+| `SIMULATE_TYPING` | `true` | Built-in typing simulation before sends (anti-ban). Set `false` if using bridge's `_send_typing_indicator` to avoid duplicates. |
+| `SIMULATE_TYPING_MAX_MS` | `5000` | Max pause (ms) for simulated typing |
+| `RESOLVE_LID_TO_PHONE` | `false` | Attach `senderPhone` to `message.received` webhooks via LID→phone lookup |
+| `WEBHOOK_CONTACT_DETAILS` | `false` | Expose full contact field set (id, number, labels, etc.) on webhooks |
+| `MEDIA_DOWNLOAD_MAX_BYTES` | `52428800` | Cap for inbound/outbound media (default 50 MiB) |
+| `STORE_EPHEMERAL_MESSAGES` | `true` | Persist disappearing messages |
+| `BAILEYS_SYNC_FULL_HISTORY` | `false` | Pull full message history on connect (large) |
+| `METRICS_TOKEN` | — | Enable Prometheus metrics at `GET /api/metrics` |
+| `AUDIT_RETENTION_DAYS` | `90` | Days to keep audit logs (0 = forever) |
+| `CORS_ORIGINS` | `*` | Comma-separated allowed origins (must set explicit origins in production) |
+| `HOST` | `127.0.0.1` | Bind to `0.0.0.0` for external access |
+
+---
+
 ## Site Config (Alternative)
 
 You can also configure credentials in `site_config.json`:

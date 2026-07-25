@@ -161,13 +161,51 @@ Send a sticker message. Supports URL or base64.
 
 #### POST /messages/send-bulk
 
-Send a text message to multiple contacts.
+Send a text message to multiple contacts (async batch).
 
 ```json
 {
   "chatIds": ["967777715787@c.us", "967777711111@c.us"],
   "text": "Hello everyone!"
 }
+```
+
+**Response** (202 Accepted):
+```json
+{
+  "batchId": "batch-uuid",
+  "status": "processing",
+  "totalMessages": 2,
+  "statusUrl": "/api/sessions/:sessionId/messages/batch/batch-uuid"
+}
+```
+
+#### GET /messages/batch/:batchId
+
+Get batch processing status and progress.
+
+#### POST /messages/batch/:batchId/cancel
+
+Cancel a running batch.
+
+#### POST /messages/react
+
+Add or remove a reaction to a message. Send empty emoji to remove.
+
+```json
+{
+  "chatId": "967777715787@c.us",
+  "messageId": "true_967777715787@c.us_3EB0...",
+  "emoji": "👍"
+}
+```
+
+#### GET /messages/:chatId/:messageId/reactions
+
+Get reactions for a specific message.
+
+```json
+GET /api/sessions/:sessionId/messages/967777715787@c.us/true_.../reactions
 ```
 
 #### POST /messages/forward
@@ -282,7 +320,23 @@ Post a video status/story.
 
 #### GET /status
 
-List all visible status/story updates.
+List all visible status/story updates (grouped by contact).
+
+#### GET /status/:contactId
+
+Get status updates from a specific contact.
+
+```
+GET /api/sessions/:sessionId/status/1234567890@c.us
+```
+
+#### GET /status/:statusId/media
+
+Stream a stored status media file (image/video). Returns 404 for text statuses or expired items.
+
+```
+GET /api/sessions/:sessionId/status/:statusId/media
+```
 
 #### DELETE /status/:statusId
 
@@ -421,9 +475,31 @@ Set profile picture.
 
 List WhatsApp Channels the session is subscribed to.
 
+#### GET /channels/:channelId
+
+Get a specific channel by ID.
+
 #### GET /channels/:channelId/messages
 
 Get messages from a WhatsApp Channel.
+
+```
+GET /api/sessions/:sessionId/channels/:channelId/messages?limit=50
+```
+
+#### POST /channels/subscribe
+
+Subscribe to a channel using an invite code.
+
+```json
+{
+  "inviteCode": "ABC123xyz"
+}
+```
+
+#### DELETE /channels/:channelId
+
+Unsubscribe from a WhatsApp Channel.
 
 ---
 
@@ -523,6 +599,7 @@ OpenWA uses this regex for variable substitution:
 | `message.revoked` | Message deleted by sender | `_handle_message_revoked()` — marks message as Revoked |
 | `message.edited` | Sent message edited | `_handle_message_edited()` — updates WhatsApp Message body |
 | `message.reaction` | Reaction to a message | `_handle_message_reaction()` — logs reaction |
+| `status.received` | Contact posts a status/story | `_handle_status_received()` — logs status update |
 | `session.status` | Session status changed | `_handle_session_status()` — updates account Active/Inactive |
 | `session.qr` | QR code generated (needs scan) | `_handle_session_qr()` — sets account Inactive |
 | `session.authenticated` | Session authenticated successfully | `_handle_session_authenticated()` — sets account Active |
@@ -620,6 +697,14 @@ These are called from the client JS on the WhatsApp Account form.
 | `get_session_stats` | Get aggregate session statistics | `{ account_name }` |
 | `list_channels` | List WhatsApp Channels | `{ account_name }` |
 | `get_channel_messages` | Get channel messages | `{ account_name, channel_id, limit? }` |
+| `get_contact_statuses` | Get statuses from a specific contact | `{ account_name, contact_id }` |
+| `get_status_media` | Stream stored status media file | `{ account_name, status_id }` |
+| `subscribe_channel` | Subscribe to channel via invite code | `{ account_name, invite_code }` |
+| `unsubscribe_channel` | Unsubscribe from a channel | `{ account_name, channel_id }` |
+| `get_message_reactions` | Get reactions for a message | `{ account_name, chat_id, message_id }` |
+| `cancel_batch` | Cancel a running bulk batch | `{ account_name, batch_id }` |
+| `get_overview_stats` | Cross-session aggregate stats (admin) | `{ account_name }` |
+| `get_message_stats` | Message stats with time series (admin) | `{ account_name, period? }` |
 
 ### Internal Methods (Not Whitelisted)
 

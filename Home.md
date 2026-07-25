@@ -25,10 +25,10 @@ OpenWA Bridge connects the frappe_whatsapp module with the OpenWA WhatsApp Web A
 Text, images, videos, audio, documents, stickers, locations, contacts, polls, reactions, replies, templates, bulk messaging, message forwarding, message deletion, message editing, @mentions, typing indicators
 
 ### Status/Stories
-Post text, image, and video status updates. List visible statuses. Delete your own statuses.
+Post text, image, and video status updates. List visible statuses. Get statuses from a specific contact. Stream stored status media. Delete your own statuses. Webhook events: `status.received`
 
 ### Inbound Messages
-Text, media downloads, locations, status tracking (sent/delivered/read), profile auto-creation, group message support, @lid JID handling, reaction logging, edited message handling, call event logging
+Text, media downloads, locations, status tracking (sent/delivered/read), profile auto-creation, group message support, @lid JID handling, reaction logging, edited message handling, call event logging, `kind` field discriminator (individual/group/channel/status/broadcast)
 
 ### Groups
 List groups, create groups, add/remove participants, promote/demote admins, set group name, leave group. Webhook events: `group.join`, `group.leave`, `group.update`
@@ -46,7 +46,16 @@ Mark chat read/unread, get live chat history, full-text message search
 Set display name, about text, profile picture
 
 ### Channels
-List WhatsApp Channels, fetch channel messages
+List WhatsApp Channels, fetch channel messages, subscribe via invite code, unsubscribe from channels
+
+### Message Reactions
+Get reactions for a specific message
+
+### Batch Management
+Cancel running bulk message batches
+
+### Global Statistics
+Cross-session aggregate stats, message stats with time series (admin-only)
 
 ### Notification System
 Jinja template rendering, OpenWA template sending, dynamic image headers (Print Format → PNG), send type control (Jinja/Template/auto-fallback), condition-based triggers
