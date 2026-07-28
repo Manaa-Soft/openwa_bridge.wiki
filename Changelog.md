@@ -14,6 +14,9 @@
 
 ## 0.16.0 (2026-07-28)
 
+### Added
+- **`send_product_to_customer`** — new method to send a catalog product directly to a Customer's WhatsApp number (resolves Contact → phone → chat ID)
+
 ### Removed
 - **Catalog sync removed entirely** — removed `sync_catalog_products`, `sync_single_product`, `get_openwa_catalog_info` since OpenWA does not support WhatsApp catalog operations
 - **No more error logs** from catalog sync background attempts
