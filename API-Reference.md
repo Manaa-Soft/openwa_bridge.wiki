@@ -739,9 +739,9 @@ SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1,minio
 ## 8. WhatsApp Catalog (Bridge DocType)
 
 The bridge provides a **WhatsApp Catalog Product** DocType that links ERPNext Items
-to a WhatsApp product catalog. The underlying OpenWA catalog endpoints are stubs
-(501), so the bridge falls back to richly formatted text+image messages when
-the engine does not support native catalog operations.
+to a WhatsApp product catalog. OpenWA does not support WhatsApp catalog operations,
+so the bridge only uses the local DocType for reference and sends products as
+formatted text+image messages.
 
 ### DocType: WhatsApp Catalog Product
 
@@ -756,8 +756,8 @@ the engine does not support native catalog operations.
 | `currency` | Link → Currency | Default from system |
 | `image` | Attach Image | Auto-fetched from Item image |
 | `retailer_id` | Data | Optional external ID |
-| `sync_status` | Select | Not Synced / Synced / Failed |
-| `openwa_product_id` | Data | Read-only, set after OpenWA sync |
+| `sync_status` | Select | Vestigial – OpenWA has no catalog sync |
+| `openwa_product_id` | Data | Vestigial – OpenWA has no catalog sync |
 | `last_sync_on` | Datetime | Read-only |
 
 ### get_catalog_products
@@ -798,24 +798,23 @@ Get a single catalog product.
 
 ---
 
-### sync_catalog_products
-
-Sync products to the WhatsApp catalog. Falls back to local storage if OpenWA
-returns 501.
-
-**Method**: `openwa_bridge.catalog.sync_catalog_products`
-
-**Args**: `{ account_name: string, product_names?: string }`
-
----
-
 ### send_product_to_chat_direct
 
-Send a catalog product to a WhatsApp chat. Falls back to formatted text+image.
+⚠️ Deprecated — delegates to `send_product_to_chat`. Use `send_product_to_chat` instead.
 
 **Method**: `openwa_bridge.catalog.send_product_to_chat_direct`
 
 **Args**: `{ account_name: string, chat_id: string, product_name: string }`
+
+---
+
+### send_product_to_chat
+
+Send a catalog product to a WhatsApp chat as formatted text+image.
+
+**Method**: `openwa_bridge.catalog.send_product_to_chat`
+
+**Args**: `{ product_name: string, chat_id: string }`
 
 ---
 
@@ -829,11 +828,5 @@ Send the full catalog link to a chat. Falls back to a summary message.
 
 ---
 
-### get_openwa_catalog_info
 
-Get catalog info from OpenWA. Returns local count if 501.
-
-**Method**: `openwa_bridge.catalog.get_openwa_catalog_info`
-
-**Args**: `{ account_name: string }`
 

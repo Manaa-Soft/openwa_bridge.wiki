@@ -12,6 +12,22 @@
 - **Optimistic concurrency error** ("has been modified after you have opened it") — replaced `frappe.db.set_value()` with `doc.save()` in `_sync_single_product()` so Frappe's `modified` timestamp stays in sync
 - **Auto-fetch on re-save** — `_auto_fetch_item_fields()` now only runs for new documents (`__islocal=1`), preventing validate from touching existing doc fields during sync saves
 
+## 0.16.0 (2026-07-28)
+
+### Removed
+- **Catalog sync removed entirely** — removed `sync_catalog_products`, `sync_single_product`, `get_openwa_catalog_info` since OpenWA does not support WhatsApp catalog operations
+- **No more error logs** from catalog sync background attempts
+- **DocType controller and JS simplified** — no Sync button, no sync status workflow
+- **API reference reduced** — catalog section now documents 5 methods instead of 6
+
+### Changed
+- **`send_single_product_to_chat` renamed to `send_product_to_chat`** — always uses fallback text+image (never attempts native catalog send); `send_product_to_chat_direct` now delegates to `send_product_to_chat`
+
+### Fixed
+- **No more 501 errors** from OpenWA catalog stubs polluting server logs
+
+---
+
 # Changelog
 
 All notable changes to OpenWA Bridge are documented here.
