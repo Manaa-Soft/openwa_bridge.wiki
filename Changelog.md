@@ -8,6 +8,10 @@
 - **10 test classes** in test_catalog.py covering sync, send, fallback, and summary flows
 - **Docs** — API_REFERENCE (catalog section), ARCHITECTURE, FLOWS (Flow 12), IMPROVEMENTS
 
+### Fixed
+- **Optimistic concurrency error** ("has been modified after you have opened it") — replaced `frappe.db.set_value()` with `doc.save()` in `_sync_single_product()` so Frappe's `modified` timestamp stays in sync
+- **Auto-fetch on re-save** — `_auto_fetch_item_fields()` now only runs for new documents (`__islocal=1`), preventing validate from touching existing doc fields during sync saves
+
 # Changelog
 
 All notable changes to OpenWA Bridge are documented here.
