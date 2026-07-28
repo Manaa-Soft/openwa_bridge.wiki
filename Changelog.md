@@ -1,3 +1,13 @@
+## 0.15.0 (2026-07-28)
+
+### Added
+- **WhatsApp Catalog Product DocType** — links ERPNext Items to WhatsApp catalog with auto-fetch of name, description, image, and price from Item
+- **6 whitelisted methods** in `catalog.py`: get_catalog_products, get_catalog_product, sync_catalog_products, send_product_to_chat_direct, send_catalog_to_chat, get_openwa_catalog_info
+- **Automatic fallback** — when OpenWA catalog endpoints return 501, sends richly formatted text+image messages
+- **Client-side JS** — auto-fetch from Item on link select, Sync and Send to Chat buttons
+- **10 test classes** in test_catalog.py covering sync, send, fallback, and summary flows
+- **Docs** — API_REFERENCE (catalog section), ARCHITECTURE, FLOWS (Flow 12), IMPROVEMENTS
+
 # Changelog
 
 All notable changes to OpenWA Bridge are documented here.

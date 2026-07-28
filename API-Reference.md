@@ -734,3 +734,106 @@ SSRF_ALLOWED_HOSTS=your-site-name,your-server-ip,localhost,127.0.0.1,minio
 # your-server-ip = the IP used to connect from VM to host (e.g., 192.168.1.15)
 # minio = MinIO service hostname (if used for file storage)
 ```
+
+---
+## 8. WhatsApp Catalog (Bridge DocType)
+
+The bridge provides a **WhatsApp Catalog Product** DocType that links ERPNext Items
+to a WhatsApp product catalog. The underlying OpenWA catalog endpoints are stubs
+(501), so the bridge falls back to richly formatted text+image messages when
+the engine does not support native catalog operations.
+
+### DocType: WhatsApp Catalog Product
+
+| Field | Type | Source |
+|---|---|---|
+| `product_name` | Data | Auto-fetched from Item, editable |
+| `item_code` | Link → Item | ERPNext Item |
+| `whatsapp_account` | Link → WhatsApp Account | Target account |
+| `is_available` | Check | Default: Yes |
+| `description` | Text Editor | Auto-fetched from Item, editable |
+| `price` | Currency | Auto-fetched from Item rate |
+| `currency` | Link → Currency | Default from system |
+| `image` | Attach Image | Auto-fetched from Item image |
+| `retailer_id` | Data | Optional external ID |
+| `sync_status` | Select | Not Synced / Synced / Failed |
+| `openwa_product_id` | Data | Read-only, set after OpenWA sync |
+| `last_sync_on` | Datetime | Read-only |
+
+### get_catalog_products
+
+List all catalog products for an account.
+
+**Method**: `openwa_bridge.catalog.get_catalog_products`
+
+**Args**: `{ account_name: string }`
+
+**Returns**:
+```json
+{
+  "status": "ok",
+  "products": [
+    { "name": "WCP-0001", "product_name": "Widget", ... }
+  ]
+}
+```
+
+---
+
+### get_catalog_product
+
+Get a single catalog product.
+
+**Method**: `openwa_bridge.catalog.get_catalog_product`
+
+**Args**: `{ account_name: string, product_name: string }`
+
+**Returns**:
+```json
+{
+  "status": "ok",
+  "product": { "name": "WCP-0001", ... }
+}
+```
+
+---
+
+### sync_catalog_products
+
+Sync products to the WhatsApp catalog. Falls back to local storage if OpenWA
+returns 501.
+
+**Method**: `openwa_bridge.catalog.sync_catalog_products`
+
+**Args**: `{ account_name: string, product_names?: string }`
+
+---
+
+### send_product_to_chat_direct
+
+Send a catalog product to a WhatsApp chat. Falls back to formatted text+image.
+
+**Method**: `openwa_bridge.catalog.send_product_to_chat_direct`
+
+**Args**: `{ account_name: string, chat_id: string, product_name: string }`
+
+---
+
+### send_catalog_to_chat
+
+Send the full catalog link to a chat. Falls back to a summary message.
+
+**Method**: `openwa_bridge.catalog.send_catalog_to_chat`
+
+**Args**: `{ account_name: string, chat_id: string }`
+
+---
+
+### get_openwa_catalog_info
+
+Get catalog info from OpenWA. Returns local count if 501.
+
+**Method**: `openwa_bridge.catalog.get_openwa_catalog_info`
+
+**Args**: `{ account_name: string }`
+
