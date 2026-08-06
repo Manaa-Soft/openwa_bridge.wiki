@@ -86,6 +86,7 @@ All custom fields are defined in `fixtures/custom_field.json` and auto-created o
 | `max_attempts` | Int | Maximum retries |
 | `next_retry_at` | Datetime | When to retry |
 | `last_error` | Long Text | Last failure reason |
+| `scheduled_at` | Datetime | Hold in Pending until this time (empty = send immediately) |
 
 ### Status Flow
 
@@ -106,6 +107,40 @@ Pending → Failed  (after max_attempts)
 | 3 | 120s | 3m30s |
 | 4 | 300s | 8m30s |
 | 5 | Failed | — |
+
+---
+
+## WhatsApp Message Custom Fields
+
+Added to the `WhatsApp Message` DocType via `fixtures/custom_field.json`.
+
+| Field Name | Fieldtype | Label | Description |
+|---|---|---|---|
+| `openwa_reactions` | JSON | OpenWA Reactions | Reactions received on this message — JSON array of `{emoji, sender, timestamp}`. Advance-only dedupe per (emoji, sender). |
+| `openwa_scheduled_at` | Datetime | OpenWA Scheduled At | Send this message at the given time. OpenWA has no delayed send, so the bridge holds the outbox entry in Pending until this time. |
+
+---
+
+## OpenWA Event Log DocType
+
+Created by `openwa_bridge/openwa_bridge/doctype/openwa_event_log/`. Persists
+non-message webhook events (`group.join`, `group.leave`, `group.update`,
+`call.received`, `status.received`, `message.reaction`,
+`webhook.delivery_failure`).
+
+| Field | Type | Description |
+|---|---|---|
+| `event_type` | Select | The webhook event type |
+| `whatsapp_account` | Link (WhatsApp Account) | Resolved account |
+| `session_id` | Data | OpenWA session UUID |
+| `timestamp` | Datetime | When the event occurred |
+| `summary` | Data | Human-readable summary |
+| `payload` | Code | Raw event payload (JSON) |
+| `related_group` | Data | Group JID (for group events) |
+| `related_contact` | Data | Contact JID (for call/status events) |
+
+Permissions: System Manager full access, all roles read. Inserts are best-effort and
+never break webhook processing.
 
 ---
 

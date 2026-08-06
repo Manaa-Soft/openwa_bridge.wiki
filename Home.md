@@ -22,13 +22,16 @@ OpenWA Bridge connects the frappe_whatsapp module with the OpenWA WhatsApp Web A
 ## Features at a Glance
 
 ### Outbound Messages
-Text, images, videos, audio, documents, stickers, locations, contacts, polls, reactions, replies, templates, bulk messaging, message forwarding, message deletion, message editing, @mentions, typing indicators
+Text, images, videos, audio, documents, stickers, locations, contacts, polls, reactions, replies, templates, bulk messaging, message forwarding, message deletion, message editing, @mentions, typing indicators. Scheduled send (`openwa_scheduled_at`), base64 media payloads, and media-reply workaround (media unquoted + quoted text follow-up)
 
 ### Status/Stories
 Post text, image, and video status updates. List visible statuses. Get statuses from a specific contact. Stream stored status media. Delete your own statuses. Webhook events: `status.received`
 
 ### Inbound Messages
-Text, media downloads, locations, status tracking (sent/delivered/read), profile auto-creation, group message support, @lid JID handling, reaction logging, edited message handling, call event logging, `kind` field discriminator (individual/group/channel/status/broadcast)
+Text, media downloads, locations, status tracking (sent/delivered/read), profile auto-creation, group message support, @lid JID handling, reaction persistence (`openwa_reactions`), edited message handling, call event logging, `kind` field discriminator (individual/group/channel/status/broadcast)
+
+### Event Log & Reliability
+OpenWA Event Log DocType persists non-message webhook events (`group.join/leave/update`, `call.received`, `status.received`, `message.reaction`, `webhook.delivery_failure`); daily webhook DLQ check + replay via `replay_webhooks()`
 
 ### Groups
 List groups, create groups, add/remove participants, promote/demote admins, set group name, leave group. Webhook events: `group.join`, `group.leave`, `group.update`

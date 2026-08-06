@@ -199,6 +199,31 @@ The bridge supports `@lid` JID suffixes (WhatsApp LID format). If you see unknow
 
 ---
 
+### Media Replies Not Natively Supported (Workaround Active)
+
+**Cause**: OpenWA `POST /messages/reply` is **text-only** — `ReplyMessageDto` = `chatId + quotedMessageId + text`. The send routes (`send-image`, `send-video`, `send-audio`, `send-document`) accept **no** quote parameter.
+
+**Workaround**: When a media message is sent with `is_reply`:
+1. Send the media unquoted via `send-{type}` (with `link` or `base64` payload).
+2. Follow up with a **text** reply quoting the just-sent media `messageId`.
+
+Both messages are delivered; the WhatsApp Message doc tracks the media messageId. A
+failure of the follow-up reply is logged (`OpenWA Media-Reply Workaround Failed`) but
+does not fail the send.
+
+---
+
+### Webhook DLQ Requires ADMIN Role
+
+**Cause**: OpenWA `GET /api/webhooks/delivery-failures` only works with an ADMIN-role
+API key. Non-ADMIN keys get 403 (expected — skipped silently).
+
+**Note**: The bridge reconciles missed inbound via `replay_webhooks()` instead, and the
+daily `check_webhook_delivery_failures()` writes `webhook.delivery_failure` rows to the
+`OpenWA Event Log` when an ADMIN key is available.
+
+---
+
 ## Server Environment
 
 | Item | Value |
