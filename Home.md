@@ -22,7 +22,7 @@ OpenWA Bridge connects the frappe_whatsapp module with the OpenWA WhatsApp Web A
 ## Features at a Glance
 
 ### Outbound Messages
-Text, images, videos, audio, documents, stickers, locations, contacts, polls, reactions, replies, templates, bulk messaging, message forwarding, message deletion, message editing, @mentions, typing indicators. Scheduled send (`openwa_scheduled_at`), base64 media payloads, and media-reply workaround (media unquoted + quoted text follow-up)
+Text, images, videos, audio, documents, stickers, locations, contacts, polls, reactions, replies, templates, bulk messaging, message forwarding, message deletion, message editing, @mentions, typing indicators. Scheduled send (`openwa_scheduled_at`), base64 media payloads, **send-as-PDF** (render any open document as a PDF via `send-document`), and media-reply workaround (media unquoted + quoted text follow-up)
 
 ### Status/Stories
 Post text, image, and video status updates. List visible statuses. Get statuses from a specific contact. Stream stored status media. Delete your own statuses. Webhook events: `status.received`

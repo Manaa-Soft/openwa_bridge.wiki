@@ -118,6 +118,9 @@ Added to the `WhatsApp Message` DocType via `fixtures/custom_field.json`.
 |---|---|---|---|
 | `openwa_reactions` | JSON | OpenWA Reactions | Reactions received on this message — JSON array of `{emoji, sender, timestamp}`. Advance-only dedupe per (emoji, sender). |
 | `openwa_scheduled_at` | Datetime | OpenWA Scheduled At | Send this message at the given time. OpenWA has no delayed send, so the bridge holds the outbox entry in Pending until this time. |
+| `openwa_send_pdf` | Check | Send as PDF | Render the linked reference document as a PDF and send it via OpenWA `send-document`. PDF is regenerated at send time in the outbox worker. |
+| `openwa_print_format` | Link (Print Format) | Print Format | Print Format used to render the PDF. Default: `Standard`. |
+| `openwa_pdf_filename` | Data | PDF Filename | Delivered filename. Default: `<reference_name>.pdf`. |
 
 ---
 

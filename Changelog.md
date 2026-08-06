@@ -49,6 +49,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - **Webhook DLQ replay** — `check_webhook_delivery_failures()` reads OpenWA delivery-failures (limit 50/session), writes Event Log rows deduped by idempotency key, and replays via `replay_webhooks()`; wired into `daily()`; 403 (non-ADMIN key) skipped silently
 - **Scheduled send** — `scheduled_at` (Datetime) on OpenWA Outbox holds entries in Pending until due; `openwa_scheduled_at` custom field on WhatsApp Message propagated in `after_insert`; processor skips future-scheduled entries without bumping attempts
 - **Base64 media outbound** — image/video/audio/document sends accept `{base64, mimetype, filename}` in addition to `{link}` (mirrors sticker pattern), with a clear error when neither is supplied
+- **Send-as-PDF** — "Send To Whatsapp" dialog can send the open document as a PDF via OpenWA `send-document`; `render_doc_as_pdf()` helper (Chrome → wkhtmltopdf fallback), whitelisted `send_document_pdf()` method, send-time PDF rendering in the outbox worker (always current, retry-safe), `openwa_send_pdf` / `openwa_print_format` / `openwa_pdf_filename` custom fields, unit tests
 - **Media reply workaround** — OpenWA `POST /messages/reply` is text-only, so media replies send the media unquoted then a **text** reply quoting the returned media `messageId`
 - **Docs** — Tier 2 sections in API_REFERENCE, KNOWN_ISSUES, CUSTOM_FIELDS, IMPROVEMENTS
 - **Contact statuses API** — `get_contact_statuses` to get statuses from a specific contact
