@@ -22,10 +22,13 @@ OpenWA Bridge connects the frappe_whatsapp module with the OpenWA WhatsApp Web A
 ## Features at a Glance
 
 ### Outbound Messages
-Text, images, videos, audio, documents, stickers, locations, contacts, polls, reactions, replies, templates, bulk messaging, message forwarding, message deletion, message editing, @mentions, typing indicators. Scheduled send (`openwa_scheduled_at`), base64 media payloads, **send-as-PDF** (render any open document as a PDF via `send-document`), and media-reply workaround (media unquoted + quoted text follow-up)
+Text, images, videos, audio, documents, stickers, locations, contacts, polls, reactions, replies, templates, bulk messaging, message forwarding, message deletion, message editing, @mentions, typing indicators. Scheduled send (`openwa_scheduled_at`), base64 media payloads, **send-as-PDF** (render any open document as a PDF via `send-document`), and media-reply workaround (media unquoted + quoted text follow-up).
+
+### Message Actions (v0.19+)
+Vote on polls, pin/unpin messages, star messages, download stored message media (`get_chat_media`)
 
 ### Status/Stories
-Post text, image, and video status updates. List visible statuses. Get statuses from a specific contact. Stream stored status media. Delete your own statuses. Webhook events: `status.received`
+Post text, image, video, and voice-note status updates. List visible statuses. Get statuses from a specific contact. Stream stored status media. Delete your own statuses. Webhook events: `status.received`
 
 ### Inbound Messages
 Text, media downloads, locations, status tracking (sent/delivered/read), profile auto-creation, group message support, @lid JID handling, reaction persistence (`openwa_reactions`), edited message handling, call event logging, `kind` field discriminator (individual/group/channel/status/broadcast)
@@ -34,7 +37,7 @@ Text, media downloads, locations, status tracking (sent/delivered/read), profile
 OpenWA Event Log DocType persists non-message webhook events (`group.join/leave/update`, `call.received`, `status.received`, `message.reaction`, `webhook.delivery_failure`); daily webhook DLQ check + replay via `replay_webhooks()`
 
 ### Groups
-List groups, create groups, add/remove participants, promote/demote admins, set group name, leave group. Webhook events: `group.join`, `group.leave`, `group.update`
+List groups, create groups, add/remove participants, promote/demote admins, set group name, leave group, approve/reject pending membership requests (v0.19+). Webhook events: `group.join`, `group.leave`, `group.update`
 
 ### Labels (Business)
 List WhatsApp Business labels, add/remove labels from chats
@@ -43,13 +46,13 @@ List WhatsApp Business labels, add/remove labels from chats
 Reject incoming WhatsApp calls. Webhook events: `call.received`
 
 ### Chat Management
-Mark chat read/unread, get live chat history, full-text message search
+Mark chat read/unread (per-message `messageIds` on v0.23), get live chat history, full-text message search, archive/mute/pin chats, clear chat history, per-session egress proxy (get/set)
 
 ### Profile Management
 Set display name, about text, profile picture
 
 ### Channels
-List WhatsApp Channels, fetch channel messages, subscribe via invite code, unsubscribe from channels
+List WhatsApp Channels, fetch channel messages, subscribe via invite code, unsubscribe from channels, create channels, mute/unmute, demote channel admins, transfer channel ownership (v0.19+)
 
 ### Message Reactions
 Get reactions for a specific message
