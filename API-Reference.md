@@ -703,8 +703,6 @@ These are called from the client JS on the WhatsApp Account form.
 | `unsubscribe_channel` | Unsubscribe from a channel | `{ account_name, channel_id }` |
 | `get_message_reactions` | Get reactions for a message | `{ account_name, chat_id, message_id }` |
 | `cancel_batch` | Cancel a running bulk batch | `{ account_name, batch_id }` |
-| `get_overview_stats` | Cross-session aggregate stats (admin) | `{ account_name }` |
-| `get_message_stats` | Message stats with time series (admin) | `{ account_name, period? }` |
 | `vote_poll` | Cast a vote on a poll | `{ account_name, chat_id, poll_message_id, options }` |
 | `pin_message` | Pin a message in its chat | `{ account_name, chat_id, message_id, duration_seconds? }` |
 | `unpin_message` | Remove a message's pin | `{ account_name, chat_id, message_id }` |
@@ -1181,7 +1179,7 @@ Send a catalog listing to a chat.
 }
 ```
 
-`POST /messages/send-catalog` was **removed in OpenWA 0.19** (answers 501 on every engine). The bridge method no longer calls OpenWA and always returns this error. Use `openwa_bridge.whatsapp_account.send_product_message` or the catalog helpers (`send_product_to_chat`, `send_catalog_to_chat`) which render a text+image fallback.
+`POST /messages/send-catalog` was **removed in OpenWA 0.19** (answers 501 on every engine). The bridge method no longer calls OpenWA and always returns this error. Use `openwa_bridge.whatsapp_account.send_product_message` (product card, Baileys engine) or the catalog helpers (`send_product_to_chat`, `send_catalog_to_chat`) which render text+image / text-summary fallbacks.
 
 
 

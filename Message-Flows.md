@@ -469,6 +469,6 @@ channels/
 ```
 
 ### Key Points
-- **`send_catalog_message` is deprecated** since OpenWA 0.19 (endpoint removed, 501) — the method returns a clear error and never calls OpenWA; use `send_product_message` or the `_send_catalog_summary` fallback.
+- **`send_catalog_message` is deprecated** since OpenWA 0.19 (endpoint removed, 501) — the method returns a clear error and never calls OpenWA; use `send_product_message` (product card, Baileys) or `send_product_to_chat` / `send_catalog_to_chat` (text+image / text-summary fallbacks).
 - **`mark_chat_read` accepts `message_ids`** — comma-separated list forwarded as v0.23 `messageIds` (max 100, Baileys) for per-message read receipts.
 - **Session proxy** — `set_session_proxy` with an empty `proxy_url` clears the proxy (`proxyUrl: null`).
