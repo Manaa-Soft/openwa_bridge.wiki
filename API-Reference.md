@@ -704,6 +704,7 @@ These are called from the client JS on the WhatsApp Account form.
 | `get_message_reactions` | Get reactions for a message | `{ account_name, chat_id, message_id }` |
 | `cancel_batch` | Cancel a running bulk batch | `{ account_name, batch_id }` |
 | `vote_poll` | Cast a vote on a poll | `{ account_name, chat_id, poll_message_id, options }` |
+| `click_button` | Send a structured prompt reply (Baileys) | `{ account_name, chat_id, message_id, button_id, text? }` |
 | `pin_message` | Pin a message in its chat | `{ account_name, chat_id, message_id, duration_seconds? }` |
 | `unpin_message` | Remove a message's pin | `{ account_name, chat_id, message_id }` |
 | `star_message` | Star or unstar a message | `{ account_name, chat_id, message_id, star? }` |
@@ -980,6 +981,20 @@ Cast a vote on a WhatsApp poll.
 - `options`: comma-separated option strings (max 12).
 
 **Endpoint**: `POST /messages/vote-poll` with `{chatId, pollMessageId, options}`.
+
+### click_button
+
+Send a structured button/list reply against a stored WhatsApp Business prompt (OpenWA 0.23.6+, Baileys only).
+
+**Method**: `openwa_bridge.whatsapp_account.click_button`
+
+**Args**: `{ account_name: string, chat_id: string, message_id: string, button_id: string, text?: string }`
+
+- `message_id`: Message ID of the stored prompt (an evicted prompt answers `404`).
+- `button_id`: Id of the button (or list-row) to tap.
+- `text`: optional visible label; when omitted the engine resolves it from the stored prompt.
+
+**Endpoint**: `POST /messages/click-button` with `{chatId, messageId, buttonId, text?}`. whatsapp-web.js answers `501`.
 
 ### pin_message
 

@@ -424,6 +424,9 @@ Whitelisted `openwa_bridge.whatsapp_account` methods for the newer OpenWA API su
 messages/
   vote_poll(account, chat_id, poll_message_id, options)
     └─ POST /messages/vote-poll { chatId, pollMessageId, options[] }
+  click_button(account, chat_id, message_id, button_id, text=None)
+    └─ POST /messages/click-button { chatId, messageId, buttonId, text? }
+       (structured prompt reply, Baileys; wweb.js → 501)
   pin_message(account, chat_id, message_id, duration_seconds=604800)
     └─ POST /messages/pin { chatId, messageId, durationSeconds }
   unpin_message(account, chat_id, message_id)
