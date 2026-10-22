@@ -128,7 +128,7 @@ Added to the `WhatsApp Message` DocType via `fixtures/custom_field.json`.
 
 Created by `openwa_bridge/openwa_bridge/doctype/openwa_event_log/`. Persists
 non-message webhook events (`group.join`, `group.leave`, `group.update`,
-`call.received`, `status.received`, `message.reaction`,
+`call.received`, `status.received`, `message.reaction`, `message.receipt`,
 `webhook.delivery_failure`).
 
 | Field | Type | Description |

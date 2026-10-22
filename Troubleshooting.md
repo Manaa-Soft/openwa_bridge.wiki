@@ -20,6 +20,42 @@
 
 ---
 
+### Send Fails with 409 or 422 (Idempotency)
+
+The bridge sends every outbound request with an `Idempotency-Key` header derived
+from the `WhatsApp Message` name (`frappe-{name}`, or `frappe-{name}-hdr` for the
+dynamic header image). OpenWA enforces uniqueness on `(sessionId, idempotencyKey)`
+for 24 hours, independent of route.
+
+| Error | Meaning | Fix |
+|---|---|---|
+| `409 IDEMPOTENCY_KEY_IN_PROGRESS` | The original request with this key is still running | Wait and let the outbox worker retry; do not resend under a new key |
+| `409 IDEMPOTENCY_OUTCOME_UNKNOWN` | OpenWA lost track of the result (e.g. restart mid-send) | Check the message in WhatsApp before retrying — resending may duplicate |
+| `422 IDEMPOTENCY_KEY_REUSED` | The same key was used with a different payload | The key is derived from the document name and cannot be edited. Create a new `WhatsApp Message` (new name → new key) instead of re-sending changed content under the old doc |
+
+The error text shown in **OpenWA API Error** is parsed from `error.message` /
+`error.code` (and top-level `message`/`code`), so the code above appears verbatim.
+A replayed request returns `Idempotent-Replayed: true` and the original response.
+
+---
+
+### message.receipt Not Arriving
+
+`message.receipt` carries per-participant `delivered` / `read` / `played` status
+and is **never delivered through a `*` wildcard**. To receive it:
+
+1. Subscribe to `message.receipt` explicitly on the OpenWA webhook (or add it to
+   the account's **Webhook Events** field and save).
+2. Confirm OpenWA is running the Baileys engine — other engines do not emit it.
+3. Check **OpenWA Event Log** for `message.receipt` rows; the handler requires
+   both a message id (`messageId` or `id`) and a `participant`, and silently
+   drops events missing either.
+
+Note this is separate from `message.ack`, which reports your own outbound
+message's delivery/read state.
+
+---
+
 ### Template Sending Fails with 400
 
 1. Check if the template exists in OpenWA — the bridge auto-recovers stale IDs, but verify the **OpenWA Template ID** field is populated
@@ -58,7 +94,7 @@
    - `your-server-ip` = the IP used to connect from VM to host (e.g., `192.168.1.15`)
    - `minio` = MinIO service hostname (if used for file storage)
 4. Review OpenWA webhook logs for delivery status
-5. Check that all 10 events are configured in the webhook
+5. Check the webhook's event list: the account's **Webhook Events** field wins when set; otherwise the bridge syncs its 17-event default (`message.edited`, `status.received`, group and call events included). A blank field on a new account starts from the 11-event fixture default — `message.receipt` is in that list but not in the 17-event fallback, so add it explicitly if you rely on receipts.
 
 ---
 
