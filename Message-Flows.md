@@ -24,10 +24,12 @@ OverrideWhatsAppMessage.notify(data)
        │
        ▼
   POST /api/sessions/:id/messages/send-text
+  Headers: Idempotency-Key: frappe-<WhatsApp Message name> (optional, v0.25)
   { chatId, text }
        │
        ▼
   resp.json() → messageId → update WhatsApp Message status to "Sent"
+  ── Non-2xx? → openwa_error_message() parses JSON body → raises requests.HTTPError ──
 ```
 
 ---
@@ -56,8 +58,9 @@ _send_via_openwa(account, data)
   │    │    template_parameters:   ["val1", "val2"]              → { "param1": "val1", "param2": "val2" }
   │    │    │
   │    │    ▼
-  │    │  POST /messages/send-template
-  │    │  { chatId, templateId, vars: { param1: "val1", ... } }
+   │    │  POST /messages/send-template
+   │    │  Headers: Idempotency-Key: frappe-<WhatsApp Message name> (optional, v0.25)
+   │    │  { chatId, templateId, vars: { param1: "val1", ... } }
   │    │    │
   │    │    ▼
   │    │  OpenWA: renderTemplate(header+body+footer, vars) → sendText()
@@ -66,8 +69,9 @@ _send_via_openwa(account, data)
   │         │
   │         ▼
   │       Fallback: _translate_template_payload() → manual substitution
-  │       POST /messages/send-text
-  │       { chatId, text: "Dear Faissal, your invoice..." }
+   │       POST /messages/send-text
+   │       Headers: Idempotency-Key: frappe-<WhatsApp Message name> (optional, v0.25)
+   │       { chatId, text: "Dear Faissal, your invoice..." }
   │
   └─ self.template set but self.use_template NOT set?
        └─ Jinja path: falls through to content_type check below
@@ -224,6 +228,11 @@ receive_openwa_message()
        ├─ "message.revoked" → _handle_message_revoked()
        │
        ├─ "message.reaction" → _handle_message_reaction()
+       │
+       ├─ "status.received" → _handle_status_received()
+       │
+       ├─ "message.receipt" → _handle_message_receipt()
+       │    └─ Opt-in per-recipient delivery/read/played receipt (group + status broadcasts)
        │
        ├─ "session.status" / "session.disconnected" → _handle_session_status()
        │
@@ -416,7 +425,7 @@ cleanup_old_outbox()
 
 ---
 
-## Flow 15: OpenWA v0.19-v0.23 Whitelisted Methods
+## Flow 15: OpenWA v0.19-v0.25 Whitelisted Methods
 
 Whitelisted `openwa_bridge.whatsapp_account` methods for the newer OpenWA API surface. All follow the same pattern: permission check → `_get_account` → `openwa_api(account, METHOD, <relative path>, json_data)`. Relative paths are joined onto `/api/sessions/{session_id}` by `openwa_api()` (handles the uniform `{sessionId}` routing in v0.19+).
 
